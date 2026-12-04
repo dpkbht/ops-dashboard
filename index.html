@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operations Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--line:#e6e8ec;--text:#0e1726;--mute:#667085;--hover:#f0f2f5;--accent:#2f5bea;--soft:#e9eefe;--ac:#22b8cf;--ok:#15935a;--warn:#c9790a;--bad:#d92d20}
+.dark{--bg:#0a0c10;--panel:#11141a;--line:#232833;--text:#e8ebf1;--mute:#8d96a8;--hover:#1a1e27;--accent:#7b9bff;--soft:#182244;--ac:#3cc8dd;--ok:#35c07f;--warn:#e6a23c;--bad:#f2665c}
+*{box-sizing:border-box}
+body{font-family:Manrope,system-ui,sans-serif;background:var(--bg);color:var(--text);font-variant-numeric:tabular-nums}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.mute{color:var(--mute)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:8px;font-size:13px;font-weight:600;color:var(--mute);cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--hover);color:var(--text)}
+.btn.line{border:1px solid var(--line);background:var(--panel);color:var(--text)}
+.btn:focus-visible,.nav a:focus-visible,.crumb:focus-visible,.row:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.nav a{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:9px;font-size:14px;font-weight:600;color:var(--mute);cursor:pointer}
+.nav a:hover{background:var(--hover);color:var(--text)}
+.nav a.on{background:var(--soft);color:var(--accent)}
+.seg{display:flex;background:var(--hover);border-radius:9px;padding:3px}
+.seg button{padding:5px 11px;border-radius:7px;font-size:12.5px;font-weight:600;color:var(--mute)}
+.seg button.on{background:var(--panel);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.crumb{padding:5px 8px;border-radius:7px;font-weight:600;font-size:14px;color:var(--mute);white-space:nowrap}
+.crumb:hover{background:var(--hover);color:var(--text)}
+.crumb.last{color:var(--text);font-weight:700}
+.pop{position:absolute;top:calc(100% + 6px);left:0;min-width:270px;max-height:340px;overflow:auto;z-index:30;padding:6px;box-shadow:0 12px 32px rgba(10,20,40,.16)}
+.pop button{display:flex;width:100%;justify-content:space-between;gap:16px;padding:8px 10px;border-radius:8px;font-size:13.5px;font-weight:600;text-align:left}
+.pop button:hover{background:var(--hover)}
+.row{display:grid;grid-template-columns:minmax(150px,2fr) .8fr 1fr 1.6fr 1.2fr 20px;gap:16px;align-items:center;padding:13px 18px;border-top:1px solid var(--line);cursor:pointer;width:100%;text-align:left}
+.row:hover{background:var(--hover)}
+.row.head{cursor:default;border-top:0;font-size:12.5px;color:var(--mute);font-weight:600;padding-top:10px;padding-bottom:10px}
+.row.head:hover{background:none}
+.bar{height:6px;border-radius:4px;background:var(--hover);overflow:hidden;display:flex}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 var(--ok);animation:p 2s infinite}
+@keyframes p{70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+.ph{border:1.5px dashed var(--line);border-radius:12px}
+.irow{display:grid;grid-template-columns:minmax(180px,2.4fr) .8fr 1fr .9fr 1.1fr .9fr 20px;gap:14px;align-items:center;padding:12px 18px;border-top:1px solid var(--line);cursor:pointer;width:100%;text-align:left}
+.irow:hover{background:var(--hover)}
+.irow.head{cursor:default;font-size:12.5px;color:var(--mute);font-weight:600;padding-top:8px;padding-bottom:8px}
+.irow.head:hover{background:none}
+.chip{padding:5px 11px;border-radius:99px;font-size:12.5px;font-weight:600;color:var(--mute);border:1px solid var(--line)}
+.chip b{color:var(--text);margin-left:3px}
+.chip.on{background:var(--soft);color:var(--accent);border-color:transparent}
+.chip.on b{color:var(--accent)}
+.pill{padding:3px 9px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap}
+.sevd{width:8px;height:8px;border-radius:50%;margin-top:6px;flex-shrink:0}
+#dr{transform:translateX(100%);transition:transform .22s;border-radius:0;border-width:0 0 0 1px;overflow-y:auto}
+#dr.open{transform:none}
+@media (prefers-reduced-motion:reduce){#dr{transition:none}}
+.lrow{display:block;width:100%;text-align:left;padding:12px 18px;border-top:1px solid var(--line);cursor:pointer}
+.lrow:hover{background:var(--hover)}
+#msvg circle{transition:opacity .15s;cursor:pointer}
+#msvg circle.dim{opacity:.1}
+#tip,.tipc{position:absolute;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 11px;font-size:12px;font-weight:600;line-height:1.55;box-shadow:0 8px 24px rgba(10,20,40,.16);pointer-events:none;white-space:nowrap}
+.wall aside,.wall #range,.wall header label,.wall #bell,.wall #cfg,.wall #exp,.wall #where,.wall #perf,.wall #stats>.col-span-full,.wall .chips,.wall #more{display:none!important}
+.wall main{zoom:1.12}.wall #mapP{grid-column:1/-1}.wall #msvg{height:500px!important}
+.pitem{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;text-align:left;padding:9px 16px}
+.pitem.on,.pitem:hover{background:var(--hover)}
+#toast{position:fixed;right:20px;bottom:20px;background:var(--text);color:var(--bg);padding:10px 14px;border-radius:9px;font-size:13px;font-weight:600;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:60}
+#toast.show{opacity:1;transform:none}
+@media (max-width:900px){.row{grid-template-columns:1.6fr 1fr 1fr 20px}.row .hm,.irow .hm{display:none}.irow{grid-template-columns:1.8fr 1fr .9fr 20px}}
+</style>
+</head>
+<body>
+<div class="flex h-screen overflow-hidden">
+
+  <aside class="flex flex-col w-16 lg:w-60 shrink-0 p-3 border-r" style="border-color:var(--line);background:var(--panel)">
+    <div class="flex items-center gap-3 px-2 py-2 mb-4">
+      <div class="w-8 h-8 rounded-lg grid place-items-center text-white" style="background:var(--accent)"><span data-i="zap"></span></div>
+      <div class="hidden lg:block leading-tight"><div class="font-extrabold text-[15px]">CSMS</div><div class="text-xs mute font-semibold">Operations</div></div>
+    </div>
+    <nav class="nav flex flex-col gap-1" id="nav"></nav>
+    <div class="mt-auto nav"><a data-n="Settings"><span data-i="sliders"></span><span class="hidden lg:inline">Settings</span></a></div>
+  </aside>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <header class="flex items-center gap-3 px-4 lg:px-6 h-14 shrink-0 border-b" style="border-color:var(--line);background:var(--panel)">
+      <div class="relative min-w-0" id="scopeWrap">
+        <div class="flex items-center overflow-x-auto" id="crumbs"></div>
+        <div class="pop panel hidden" id="pop"></div>
+      </div>
+      <div class="flex-1"></div>
+      <div class="seg hidden md:flex" id="range">
+        <button class="on">Live</button><button>Today</button><button>7D</button><button>30D</button><button>Custom</button>
+      </div>
+      <div class="hidden xl:flex items-center gap-2 text-xs font-semibold mute"><span class="pulse"></span><span id="live">Updated just now</span></div>
+      <label class="hidden sm:flex items-center gap-2 px-3 h-9 rounded-lg w-52 lg:w-64" style="background:var(--hover)">
+        <span class="mute" data-i="search"></span>
+        <input id="q" readonly class="bg-transparent outline-none text-sm w-full font-medium cursor-pointer" placeholder="Search places, issues, actions">
+        <kbd class="text-[11px] mute font-semibold">Ctrl K</kbd>
+      </label>
+      <button class="btn relative" id="bell" aria-label="Alerts"><span data-i="bell"></span><span class="absolute top-1 right-1 w-2 h-2 rounded-full" style="background:var(--bad)"></span></button>
+      <button class="btn" id="wall" aria-label="Wall mode" title="Wall mode"><span data-i="tv"></span></button>
+      <button class="btn" id="theme" aria-label="Toggle theme"><span data-i="moon" id="themeIc"></span></button>
+      <div class="w-8 h-8 rounded-full grid place-items-center text-xs font-bold" style="background:var(--soft);color:var(--accent)">DK</div>
+    </header>
+
+    <main class="flex-1 overflow-y-auto p-4 lg:p-7">
+      <div class="max-w-[1320px] mx-auto">
+        <div class="flex flex-wrap items-end justify-between gap-3 mb-6">
+          <div>
+            <h1 class="text-2xl font-extrabold tracking-tight" id="title">Operations overview</h1>
+            <p class="text-sm mute font-medium mt-1" id="sub"></p>
+          </div>
+          <div class="flex gap-2">
+            <button class="btn line" id="cfg"><span data-i="sliders"></span>Customize hierarchy</button>
+            <button class="btn line" id="exp"><span data-i="file"></span>Export</button>
+          </div>
+        </div>
+
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6" id="stats"></section>
+
+        <section class="panel overflow-hidden mb-6" id="attn"></section>
+
+        <section class="grid lg:grid-cols-5 gap-4 mb-6">
+          <div class="panel lg:col-span-3 overflow-hidden" id="mapP"></div>
+          <div class="panel lg:col-span-2 overflow-hidden" id="where"></div>
+        </section>
+
+        <section id="perf" class="flex flex-col gap-4"></section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div id="modal" class="fixed inset-0 hidden place-items-center z-50 p-4" style="background:rgba(8,12,20,.5)">
+  <div class="panel w-full max-w-md p-6">
+    <h2 class="font-extrabold text-lg">Customize hierarchy</h2>
+    <p class="text-sm mute font-medium mt-1 mb-4">Name each level the way this client works. Changes apply to the scope switcher, tables and filters.</p>
+    <div class="flex flex-col gap-3" id="lvls"></div>
+    <div class="flex justify-end gap-2 mt-6"><button class="btn" id="cx">Cancel</button><button class="btn text-white" style="background:var(--accent);color:#fff" id="sv">Save changes</button></div>
+  </div>
+</div>
+<div id="ov" class="fixed inset-0 hidden z-40" style="background:rgba(8,12,20,.4)"></div>
+<aside id="dr" class="fixed top-0 right-0 h-full w-full sm:w-[440px] z-50 panel"></aside>
+<div id="pal" class="fixed inset-0 hidden items-start justify-center z-[58] px-4 pt-[12vh]" style="background:rgba(8,12,20,.5)">
+  <div class="panel w-full max-w-xl overflow-hidden">
+    <div class="flex items-center gap-3 px-4 h-12" style="border-bottom:1px solid var(--line)"><span class="mute" data-i="search"></span><input id="pi" autocomplete="off" class="flex-1 bg-transparent outline-none text-sm font-semibold" placeholder="Search places, issues and actions"><kbd class="text-[11px] mute font-semibold">Esc</kbd></div>
+    <div id="pl" style="max-height:50vh;overflow-y:auto" class="pb-2"></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+/* ---------- icons ---------- */
+const IC={
+zap:'<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+grid:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>',
+map:'<polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/>',
+bell:'<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+bld:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/>',
+act:'<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
+file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>',
+sliders:'<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
+search:'<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+sun:'<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.2" y1="4.2" x2="5.6" y2="5.6"/><line x1="18.4" y1="18.4" x2="19.8" y2="19.8"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.2" y1="19.8" x2="5.6" y2="18.4"/><line x1="18.4" y1="5.6" x2="19.8" y2="4.2"/>',
+moon:'<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+dn:'<polyline points="6 9 12 15 18 9"/>',
+rt:'<polyline points="9 18 15 12 9 6"/>',tv:'<rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/>'};
+const svg=(n,s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[n]}</svg>`;
+const paintIcons=()=>$('[data-i]').each(function(){$(this).html(svg($(this).data('i')))});
+
+/* ---------- mock network (India) ---------- */
+let LEVELS=['Network','Zone','State','City','Site'];
+const RAW=['India',[
+['North',[['Delhi NCR',[['Noida',14,28.57,77.32],['Gurugram',12,28.46,77.03],['Delhi',22,28.61,77.21]]],['Punjab',[['Ludhiana',6,30.90,75.86],['Chandigarh',8,30.73,76.78]]]]],
+['West',[['Maharashtra',[['Mumbai',30,19.08,72.88],['Pune',16,18.52,73.86]]],['Gujarat',[['Ahmedabad',12,23.02,72.57],['Surat',7,21.17,72.83]]]]],
+['South',[['Karnataka',[['Bengaluru',34,12.97,77.59],['Mysuru',5,12.30,76.64]]],['Tamil Nadu',[['Chennai',20,13.08,80.27],['Coimbatore',9,11.02,76.96]]]]],
+['East',[['West Bengal',[['Kolkata',11,22.57,88.36],['Siliguri',4,26.72,88.43]]],['Odisha',[['Bhubaneswar',6,20.30,85.82],['Cuttack',3,20.46,85.88]]]]]]];
+const SUF=['Mall','Metro Station','Highway Plaza','Tech Park','Fuel Station','Hub'];
+const IDX={};
+function rng(s){let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}let a=h;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function mk(n,d,p){const o={name:n,d,p,ch:[],id:(p?p.id+'/':'')+n};IDX[o.id]=o;return o}
+function build(it,d,p){const o=mk(it[0],d,p);
+  if(Array.isArray(it[1]))o.ch=it[1].map(x=>build(x,d+1,o));
+  else{o.lat=it[2];o.lng=it[3]}for(let i=1;i<=(typeof it[1]==='number'?it[1]:0);i++){const r=rng(o.name+i),s=mk(`${o.name} ${SUF[Math.floor(r()*6)]} ${i}`,d+1,o);
+    s.leaf=1;s.ac=2+Math.floor(r()*9);s.dc=Math.floor(r()*6);const bad=r()<.12;
+    s.on=Math.round((s.ac+s.dc)*(bad?.6+r()*.25:.93+r()*.07));s.lat=it[2]+(r()-.5)*.24;s.lng=it[3]+(r()-.5)*.24;o.ch.push(s)}
+  return o}
+function st(o){if(o._s)return o._s;let s={sites:0,ac:0,dc:0,on:0};
+  if(o.leaf)s={sites:1,ac:o.ac,dc:o.dc,on:o.on};else o.ch.forEach(c=>{const x=st(c);for(const k in s)s[k]+=x[k]});
+  s.ch=s.ac+s.dc;s.conn=s.ac+s.dc*2;s.pct=s.ch?s.on/s.ch*100:0;return o._s=s}
+const ROOT=build(RAW,0,null);let cur=ROOT;
+
+/* ---------- helpers ---------- */
+const n0=v=>v.toLocaleString('en-IN');
+const col=p=>p>=97?'var(--ok)':p>=93?'var(--warn)':'var(--bad)';
+function toast(m){$('#toast').text(m).addClass('show');clearTimeout(toast.t);toast.t=setTimeout(()=>$('#toast').removeClass('show'),2200)}
+const lvl=d=>LEVELS[d]||'Item';
+
+/* ---------- render ---------- */
+function crumbs(){
+  const path=[];for(let o=cur;o;o=o.p)path.unshift(o);
+  let h='';path.forEach((o,i)=>{const last=i===path.length-1;
+    h+=`<button class="crumb ${last?'last':''}" data-id="${o.id}" title="${lvl(o.d)}">${o.name}</button>`;
+    if(!last)h+=`<span class="mute">${svg('rt',14)}</span>`});
+  if(cur.ch.length)h+=`<button class="btn" id="sw" aria-label="Switch ${lvl(cur.d+1)}" style="padding:5px 6px">${svg('dn',16)}</button>`;
+  $('#crumbs').html(h);
+}
+function render(){
+  const s=st(cur);crumbs();$('#pop').addClass('hidden');
+  $('#title').text(cur.d===0?'Operations overview':cur.name);
+  $('#sub').text(`${lvl(cur.d)} view: ${n0(s.sites)} sites, ${n0(s.ch)} chargers`);
+  pulse(s);attention();
+  map();board();perf();
+}
+function go(id){cur=IDX[id];render()}
+
+/* ---------- events ---------- */
+const NAV=[['grid','Overview'],['map','Live map'],['bell','Alerts'],['bld','Sites'],['zap','Chargers'],['act','Sessions'],['file','Reports']];
+$('#nav').html(NAV.map((n,i)=>`<a tabindex="0" data-n="${n[1]}" class="${i?'':'on'}">${svg(n[0],19)}<span class="hidden lg:inline">${n[1]}</span></a>`).join(''));
+$(document).on('click','.nav a',function(){const n=$(this).data('n');if(n==='Overview')return;toast(`${n} arrives in a later piece`)})
+ .on('click','.crumb,.row',function(){go($(this).data('id'))})
+ .on('click','#sw',function(e){e.stopPropagation();
+   $('#pop').html(`<input id="pq" placeholder="Search ${lvl(cur.d+1).toLowerCase()}" class="w-full px-3 py-2 mb-1 rounded-lg outline-none text-sm font-medium" style="background:var(--hover);color:var(--text)">`+cur.ch.map(k=>`<button data-id="${k.id}"><span>${k.name}</span><span class="mute">${n0(st(k).ch)}</span></button>`).join('')).toggleClass('hidden');$('#pq').focus()})
+ .on('click','#pop button',function(){go($(this).data('id'))})
+ .on('click',e=>{if(!$(e.target).closest('#scopeWrap').length)$('#pop').addClass('hidden')})
+ .on('click','#range button',function(){$('#range button').removeClass('on');$(this).addClass('on');RANGE=$(this).text();perf()})
+ .on('click','#bell',()=>{if($('body').hasClass('wall'))wall(false);$('#attn')[0].scrollIntoView({behavior:'smooth'})})
+ .on('click','#exp',()=>toast('Export is wired in a later piece'))
+ .on('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#q').focus()}if(e.key==='Escape'){$('#modal').addClass('hidden').removeClass('grid');$('#pop').addClass('hidden')}});
+$('#q').on('keydown',e=>{if(e.key==='Enter')toast('Global search and command palette arrive in piece 5')});
+
+$('#theme').on('click',()=>{const d=$('html').toggleClass('dark').hasClass('dark');$('#themeIc').html(svg(d?'sun':'moon'))});
+if(matchMedia('(prefers-color-scheme: dark)').matches){$('html').addClass('dark')}
+$('#themeIc').html(svg($('html').hasClass('dark')?'sun':'moon'));
+
+/* hierarchy customizer */
+$('#cfg').on('click',()=>{
+  $('#lvls').html(LEVELS.map((l,i)=>`<label class="flex items-center gap-3 text-sm font-semibold"><span class="w-24 mute">Level ${i+1}</span><input class="flex-1 px-3 py-2 rounded-lg outline-none font-medium" style="background:var(--hover);color:var(--text)" value="${l}" data-l="${i}"></label>`).join(''));
+  $('#modal').removeClass('hidden').addClass('grid')});
+$('#cx').on('click',()=>$('#modal').addClass('hidden').removeClass('grid'));
+$('#sv').on('click',()=>{$('#lvls input').each(function(){const v=$(this).val().trim();if(v)LEVELS[$(this).data('l')]=v});
+  $('#modal').addClass('hidden').removeClass('grid');render();toast('Hierarchy names updated')});
+
+/* live indicator */
+let t0=Date.now();setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);$('#live').text(s<3?'Updated just now':`Updated ${s}s ago`);if(s>=15)t0=Date.now()},1000);
+
+/* ---------- piece 2: pulse strip, needs-attention queue, issue drawer ---------- */
+const MUT={},SEVR={crit:0,high:1,med:2},SEVC={crit:'var(--bad)',high:'var(--warn)',med:'var(--accent)'},SEVT={crit:'Critical',high:'High',med:'Medium'};
+const OWN=['Aarav Mehta','Priya Nair','Rohit Sharma','Sana Qureshi'],STC={New:'var(--bad)',Acknowledged:'var(--warn)','In progress':'var(--accent)'};
+const inr=v=>v>=1e7?`₹${(v/1e7).toFixed(2)} Cr`:v>=1e5?`₹${(v/1e5).toFixed(1)} L`:`₹${n0(Math.round(v))}`;
+const fm=m=>m<60?`${m}m`:`${Math.floor(m/60)}h ${m%60}m`;
+const pill=(t,c)=>`<span class="pill" style="color:${c};background:color-mix(in srgb,${c} 14%,transparent)">${t}</span>`;
+function spark(a,c){const mx=Math.max(...a),mn=Math.min(...a),w=84,h=26;
+  const p=a.map((v,i)=>`${(i/(a.length-1)*w).toFixed(1)},${(h-2-(v-mn)/((mx-mn)||1)*(h-4)).toFixed(1)}`).join(' ');
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none"><polyline points="${p}" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
+function pulse(s){
+  const r=rng(cur.id+'pulse'),off=s.ch-s.on,util=.14+r()*.14,sess=Math.round(s.conn*(s.on/s.ch)*util);
+  const kwh=Math.round((s.ac*34+s.dc*150)*(s.on/s.ch)*(.8+r()*.3)),rev=kwh*(15+r()*3),risk=off*(rev/Math.max(s.on,1))*.85,succ=94+r()*5.5;
+  const sr=(b,v)=>Array.from({length:14},(_,i)=>b*(1+(r()-.5)*v+(i-7)*.005));
+  const dl=(d,inv,u='%')=>`<span class="text-xs font-bold" style="color:${(inv?d<0:d>=0)?'var(--ok)':'var(--bad)'}">${d>=0?'▲':'▼'} ${Math.abs(d).toFixed(1)}${u}</span>`;
+  const tile=(l,v,d,ser,c,note)=>`<div class="panel p-4"><div class="flex items-center justify-between gap-2"><span class="text-[13px] mute font-semibold">${l}</span>${d}</div><div class="flex items-end justify-between gap-2 mt-3"><div class="text-[26px] font-extrabold leading-none">${v}</div>${spark(ser,c)}</div><div class="text-xs mute font-medium mt-2.5">${note}</div></div>`;
+  const co=Math.round(s.conn*s.on/s.ch),oc=s.conn-co,fa=Math.round(oc*.3);
+  const seg=[[sess,'var(--accent)','Charging'],[co-sess,'var(--ok)','Available'],[fa,'var(--bad)','Faulted'],[oc-fa,'var(--mute)','Offline']];
+  const conn=`<div class="panel p-4"><div class="text-[13px] mute font-semibold">Connector status</div><div class="bar mt-4" style="height:10px">${seg.map(x=>`<div style="width:${x[0]/s.conn*100}%;background:${x[1]}"></div>`).join('')}</div><div class="grid grid-cols-2 gap-x-3 gap-y-1 mt-3 text-xs font-semibold">${seg.map(x=>`<span class="flex items-center gap-1.5"><i class="inline-block w-2 h-2 rounded-full" style="background:${x[1]}"></i>${x[2]} <b>${n0(x[0])}</b></span>`).join('')}</div></div>`;
+  $('#stats').html(`<div class="col-span-full text-xs mute font-semibold -mb-1">Changes compare with the same time yesterday</div>`+
+    tile('Network uptime',s.pct.toFixed(1)+'%',dl((r()-.45)*2,0,' pts'),sr(s.pct,.02),col(s.pct),'Target 98.0%')+
+    tile('Chargers online',`${n0(s.on)}<span class="text-base mute font-bold">/${n0(s.ch)}</span>`,dl((r()-.5)*3,0),sr(s.on,.04),'var(--accent)',`${n0(off)} offline now`)+conn+
+    tile('Active sessions',n0(sess),dl((r()-.4)*14,0),sr(sess,.3),'var(--accent)',`${(util*100).toFixed(0)}% of live connectors in use`)+
+    tile('Energy today',kwh>=1000?`${(kwh/1000).toFixed(1)} MWh`:`${n0(kwh)} kWh`,dl((r()-.4)*10,0),sr(kwh,.25),'var(--accent)','Delivered since midnight')+
+    tile('Revenue today',inr(rev),dl((r()-.4)*10,0),sr(rev,.25),'var(--accent)','Gross, before taxes')+
+    tile('Session success',succ.toFixed(1)+'%',dl((r()-.5)*2,0,' pts'),sr(succ,.02),col(succ),'Started sessions that completed')+
+    tile('Revenue at risk',`<span style="color:${risk>0?'var(--bad)':'var(--text)'}">${inr(risk)}</span>`,dl((r()-.5)*20,1),sr(risk||1,.3),'var(--bad)',`Today, from ${n0(off)} chargers down`));
+}
+const TYPES=[
+['Power outage suspected','crit',30,1,'All chargers dropped together, which points to site power or the network, not charger hardware.'],
+['Charger faulted','high',60,.2,'The same error code keeps repeating. Check the connector and earth-leakage faults first.'],
+['Repeated session failures','high',120,.15,'Sessions fail within seconds of starting. Often an authorization or contactor problem.'],
+['Stuck session','med',90,.1,'A session is open but no meter values are arriving. A remote stop usually clears it.'],
+['Firmware update failed','med',240,.3,'The update did not finish. Retry it, or check relay-board compatibility.'],
+['Weak network signal','med',180,.4,'Heartbeats are arriving late. Check SIM signal and data balance.']];
+const leaves=(o,a=[])=>{o.leaf?a.push(o):o.ch.forEach(c=>leaves(c,a));return a};
+function issues(sc=cur){const out=[];
+  leaves(sc).forEach(s=>{const r=rng(s.id+'iss');if(r()>.2)return;
+    const t=TYPES[Math.floor(r()*TYPES.length)],n=Math.max(1,Math.round((s.ac+s.dc)*t[3])),id=s.id+'|'+t[0],per=(s.ac*34+s.dc*150)/(s.ac+s.dc)*16/24;
+    out.push({id,site:s,t:t[0],sev:t[1],sla:t[2],n,el:Math.round(t[2]*(.3+r()*1.9)),cause:t[4],imp:Math.round(n*per*(1+r()*.4)),owner:'',status:'New',...(MUT[id]||{})})});
+  return out.filter(x=>x.status!=='Resolved').sort((a,b)=>SEVR[a.sev]-SEVR[b.sev]||b.imp-a.imp)}
+let SF='all',SHOWALL=false,LIST=[],OPEN=null;
+function attention(){
+  LIST=issues();const cnt={all:LIST.length,crit:0,high:0,med:0};LIST.forEach(i=>cnt[i.sev]++);
+  const L=LIST.filter(i=>SF==='all'||i.sev===SF),V=SHOWALL?L:L.slice(0,$('body').hasClass('wall')?6:8);
+  let h=`<div class="px-5 pt-4 pb-3 flex flex-wrap items-center justify-between gap-3"><div><div class="font-bold">Needs attention</div><div class="text-xs mute font-semibold mt-0.5">Ranked by severity, then revenue impact</div></div><div class="flex gap-2 flex-wrap chips">${[['all','All'],['crit','Critical'],['high','High'],['med','Medium']].map(c=>`<button class="chip ${SF===c[0]?'on':''}" data-f="${c[0]}">${c[1]}<b>${cnt[c[0]]}</b></button>`).join('')}</div></div>`;
+  if(!L.length)h+=`<div class="p-8 text-center text-sm mute font-semibold" style="border-top:1px solid var(--line)">No open issues in ${cur.name}${SF==='all'?'':' at this severity'}. Nothing needs action right now.</div>`;
+  else h+=`<div class="irow head"><div>Issue</div><div class="hm">Affected</div><div>SLA timer</div><div class="hm">Impact</div><div class="hm">Owner</div><div>Status</div><div></div></div>`;
+  V.forEach(i=>{const rt=i.el/i.sla,sc=rt>=1?'var(--bad)':rt>=.7?'var(--warn)':'var(--mute)';
+    h+=`<button class="irow" data-k="${i.id}"><div class="flex items-start gap-3 min-w-0"><span class="sevd" style="background:${SEVC[i.sev]}" title="${SEVT[i.sev]}"></span><div class="min-w-0"><div class="text-sm font-bold truncate">${i.t}</div><div class="text-xs mute font-medium truncate">${i.site.name}, ${i.site.p.name}</div></div></div>
+    <div class="hm text-sm font-semibold">${i.n} charger${i.n>1?'s':''}</div><div class="text-sm font-bold" style="color:${sc}">${fm(i.el)} <span class="mute font-medium">of ${fm(i.sla)}</span></div>
+    <div class="hm text-sm font-semibold">${inr(i.imp)}/hr</div><div class="hm text-sm font-semibold ${i.owner?'':'mute'}">${i.owner||'Unassigned'}</div><div>${pill(i.status,STC[i.status])}</div><div class="mute">${svg('rt',16)}</div></button>`});
+  if(L.length>8)h+=`<button class="w-full py-3 text-sm font-bold" id="more" style="border-top:1px solid var(--line);color:var(--accent)">${SHOWALL?'Show fewer':`Show all ${L.length} issues`}</button>`;
+  $('#attn').html(h)}
+function drawer(id){
+  const i=LIST.find(x=>x.id===id)||issues().find(x=>x.id===id)||issues(ROOT).find(x=>x.id===id);if(!i)return;
+  const s=i.site,city=s.p,state=city.p,pc=Math.min(i.el/i.sla,1)*100,br=i.el>i.sla,code=city.name.slice(0,3).toUpperCase();
+  const tl=[[i.el,'Issue first detected'],[i.el-1,'Alert raised and added to the queue'],[Math.max(i.el-2,0),`Regional team for ${state.name} notified`],[0,'Still open and tracked live']].map(e=>`<div class="flex gap-3 text-sm"><i class="w-2 h-2 rounded-full mt-1.5 shrink-0" style="background:var(--accent)"></i><div><div class="font-semibold">${e[1]}</div><div class="text-xs mute font-medium">${e[0]?fm(Math.max(e[0],0))+' ago':'Now'}</div></div></div>`).join('');
+  const cc=chargers(s),chs=Array.from({length:Math.min(i.n,5)},(_,k)=>{const c=cc[cc.length-1-k];return `<div class="flex justify-between text-sm font-semibold py-2" style="border-top:1px solid var(--line)"><span>${c.id}</span><span class="mute">${c.dc?'DC':'AC'} ${c.rated} kW, ${c.st.toLowerCase()}</span></div>`}).join('');
+  const mini=(l,v)=>`<div class="rounded-lg p-3" style="background:var(--hover)"><div class="text-xs mute font-semibold">${l}</div><div class="font-extrabold mt-0.5">${v}</div></div>`;
+  const acts=['Reboot chargers','Remote stop sessions','Set unavailable','Raise ticket','Call site contact'].map(a=>`<button class="btn line act" data-a="${a}">${a}</button>`).join('');
+  const sts=[['Acknowledged','Acknowledge'],['In progress','Start work'],['Resolved','Mark resolved']].filter(x=>x[0]!==i.status).map(x=>`<button class="btn line st" data-s="${x[0]}">${x[1]}</button>`).join('');
+  $('#dr').html(`<div class="p-6"><div class="flex items-start justify-between gap-4"><div><div class="flex items-center gap-2 mb-2">${pill(SEVT[i.sev],SEVC[i.sev])}${pill(i.status,STC[i.status])}</div><h2 class="text-xl font-extrabold leading-snug">${i.t}</h2><p class="text-sm mute font-medium mt-1">${s.name}, ${city.name}, ${state.name}</p></div><button class="btn xdr" aria-label="Close">✕</button></div>
+  <div class="grid grid-cols-3 gap-2 mt-5">${mini('Affected',i.n+' charger'+(i.n>1?'s':''))}${mini('Running for',fm(i.el))}${mini('Impact',inr(i.imp)+'/hr')}</div>
+  <div class="mt-5"><div class="flex justify-between text-xs font-semibold mb-1.5"><span class="mute">SLA ${fm(i.sla)}</span><span style="color:${br?'var(--bad)':'var(--text)'}">${br?'Breached by '+fm(i.el-i.sla):fm(i.sla-i.el)+' left'}</span></div><div class="bar"><div style="width:${pc}%;background:${br?'var(--bad)':'var(--accent)'}"></div></div></div>
+  <div class="rounded-lg p-3.5 mt-5 text-sm font-medium" style="background:var(--soft)"><b>Likely cause.</b> ${i.cause}</div>
+  <div class="mt-6 font-bold text-sm mb-2">Quick actions</div><div class="flex flex-wrap gap-2">${acts}</div>
+  <div class="mt-6 font-bold text-sm mb-2">Ownership</div><div class="flex flex-wrap gap-2 items-center"><select id="own" class="px-3 py-2 rounded-lg text-sm font-semibold outline-none" style="background:var(--hover);color:var(--text)"><option value="">Unassigned</option>${OWN.map(o=>`<option ${o===i.owner?'selected':''}>${o}</option>`).join('')}</select>${sts}</div>
+  <div class="mt-6 font-bold text-sm mb-3">Timeline</div><div class="flex flex-col gap-3">${tl}</div>
+  <div class="mt-6 font-bold text-sm mb-1">Affected chargers</div>${chs}${i.n>5?`<div class="text-xs mute font-semibold pt-2" style="border-top:1px solid var(--line)">and ${i.n-5} more</div>`:''}</div>`);
+  $('#dr').addClass('open');$('#ov').removeClass('hidden')}
+const closeDr=()=>{$('#dr').removeClass('open');$('#ov').addClass('hidden');OPEN=null};
+$(document).on('click','.chip[data-f]',function(){SF=$(this).data('f');attention()})
+ .on('click','#more',()=>{SHOWALL=!SHOWALL;attention()})
+ .on('click','.irow[data-k]',function(){OPEN=$(this).attr('data-k');drawer(OPEN)})
+ .on('click','#ov,.xdr',closeDr)
+ .on('click','.act',function(){toast(`${$(this).data('a')} sent (demo)`)})
+ .on('change','#own',function(){MUT[OPEN]={...MUT[OPEN],owner:$(this).val()};attention();drawer(OPEN)})
+ .on('click','.st',function(){const v=$(this).data('s');MUT[OPEN]={...MUT[OPEN],status:v};attention();if(v==='Resolved'){closeDr();toast('Issue marked resolved')}else drawer(OPEN)})
+ .on('keydown',e=>{if(e.key==='Escape')closeDr()})
+ .on('input','#pq',function(){const q=this.value.toLowerCase();$('#pop button').each(function(){$(this).toggle($(this).text().toLowerCase().includes(q))})});
+
+/* ---------- piece 3: live map and region leaderboard ---------- */
+const OUT=[[34.5,74],[35.6,76.8],[35.7,78],[34.4,78.9],[33,79.4],[31.5,79],[30.4,80.9],[29,80.3],[28.3,81.6],[27.4,83.8],[27.2,86],[26.6,88.1],[27.8,88.8],[26.8,89.3],[26.7,92],[27.9,92.6],[28.3,95],[28.2,96],[27.2,97.2],[26,96],[25,95],[23.5,94.5],[22,93.2],[23,92.4],[24.5,92.3],[25.2,91.5],[25.1,90],[26.1,89.8],[26.2,88.8],[25.5,88.3],[24.2,88.2],[23,88.7],[21.7,89],[21.6,88],[20.3,86.8],[19.3,85],[17,82.3],[15.8,80.5],[13.5,80.3],[11.5,79.8],[10.3,79.9],[8.1,77.5],[8.5,76.8],[10,76.2],[12,75],[14.8,74.1],[16.5,73.3],[18.5,72.8],[20.2,72.8],[21.2,72.6],[22.2,72.3],[21.7,72.0],[20.8,71.0],[20.9,70.3],[21.6,69.6],[22.3,69.1],[23,68.6],[24.2,68.8],[24.7,71],[26,70],[27.5,70],[28,70.3],[29.5,71.6],[30.4,73],[31.3,74.5],[32.5,75.2],[33.2,74.3]];
+let LAYER='status',SORT='health';
+const P=(a,o)=>[o*.94,-a];
+const sm=s=>s._m||(s._m=(()=>{const r=rng(s.id+'m'),c=s.ac+s.dc,p=s.on/c*100;return{pct:p,util:.08+r()*.34,rev:(s.ac*34+s.dc*150)*(s.on/c)*(.6+r()*.8)*16,fail:Math.min(1,(100-p)/35+r()*.2)}})());
+function map(){
+  const L=leaves(cur);let la0,la1,lo0,lo1;
+  if(cur.d===0){la0=6.5;la1=36;lo0=68;lo1=97.5}
+  else{la0=Math.min(...L.map(x=>x.lat));la1=Math.max(...L.map(x=>x.lat));lo0=Math.min(...L.map(x=>x.lng));lo1=Math.max(...L.map(x=>x.lng));
+    const m=cur.d>=3?.5:1.2,ca=(la0+la1)/2,co=(lo0+lo1)/2;if(la1-la0<m){la0=ca-m/2;la1=ca+m/2}if(lo1-lo0<m){lo0=co-m/2;lo1=co+m/2}}
+  const a=P(la1,lo0),b=P(la0,lo1),w0=b[0]-a[0],h0=b[1]-a[1],pad=Math.max(w0,h0)*.08,k=Math.max(w0,h0)/31,z=L.length<40?1.8:1;
+  const vb=`${(a[0]-pad).toFixed(3)} ${(a[1]-pad).toFixed(3)} ${(w0+2*pad).toFixed(3)} ${(h0+2*pad).toFixed(3)}`;
+  const mx=Math.max(...L.map(x=>sm(x).rev));
+  const f=x=>{const m=sm(x);return LAYER==='status'?[col(m.pct),.95]:LAYER==='util'?['var(--accent)',.25+m.util/.42*.75]:LAYER==='fail'?['var(--bad)',.2+m.fail*.8]:['var(--ac)',.25+m.rev/mx*.75]};
+  const dots=L.map(x=>{const q=P(x.lat,x.lng),c=f(x),r=(.2+Math.sqrt(x.ac+x.dc)*.05)*k*z;
+    return `<circle cx="${q[0].toFixed(3)}" cy="${q[1].toFixed(3)}" r="${r.toFixed(3)}" fill="${c[0]}" fill-opacity="${c[1].toFixed(2)}" stroke="var(--panel)" stroke-width="${(.05*k).toFixed(3)}" data-k="${x.id}"/>`}).join('');
+  let labels='';if(cur.d>=2){(function w(o){if(o.lat!==undefined&&!o.leaf){const q=P(o.lat,o.lng);labels+=`<text x="${q[0].toFixed(3)}" y="${(q[1]-1.6*k*z).toFixed(3)}" font-size="${(.75*k).toFixed(3)}" text-anchor="middle" fill="var(--mute)" font-weight="700" stroke="var(--panel)" stroke-width="${(.14*k).toFixed(3)}" paint-order="stroke">${o.name}</text>`}o.ch.forEach(w)})(cur)}
+  const outline='M'+OUT.map(q=>P(q[0],q[1]).join(',')).join('L')+'Z';
+  const legend=LAYER==='status'?[['var(--ok)','Healthy, 97% or more online'],['var(--warn)','Watch, 93 to 97%'],['var(--bad)','Down, under 93%']].map(x=>`<span class="flex items-center gap-1.5"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:${x[0]}"></i>${x[1]}</span>`).join(''):
+    `<span>Low</span><i class="inline-block h-2 w-24 rounded" style="background:linear-gradient(90deg,color-mix(in srgb,${LAYER==='fail'?'var(--bad)':LAYER==='util'?'var(--accent)':'var(--ac)'} 20%,transparent),${LAYER==='fail'?'var(--bad)':LAYER==='util'?'var(--accent)':'var(--ac)'})"></i><span>High ${{util:'utilization',fail:'failure index',rev:'revenue today'}[LAYER]}</span>`;
+  $('#mapP').html(`<div class="px-5 pt-4 pb-3 flex flex-wrap items-center justify-between gap-3"><div><div class="font-bold">Live map</div><div class="text-xs mute font-semibold mt-0.5">${n0(L.length)} site${L.length>1?'s':''} in view, select one to open it</div></div><div class="seg" id="layers">${[['status','Status'],['util','Utilization'],['fail','Failures'],['rev','Revenue']].map(x=>`<button data-l="${x[0]}" class="${LAYER===x[0]?'on':''}">${x[1]}</button>`).join('')}</div></div>
+  <div class="relative" id="mapw" style="border-top:1px solid var(--line)"><svg id="msvg" viewBox="${vb}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:440px;display:block"><path d="${outline}" fill="var(--hover)" stroke="var(--line)" stroke-width="${(.08*k).toFixed(3)}" stroke-linejoin="round"/>${dots}${labels}</svg><div id="tip" class="hidden"></div><div class="absolute left-4 bottom-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold mute">${legend}</div></div>`)}
+function board(){
+  if(cur.leaf){const cs=chargers(cur);$('#where').html(`<div class="px-5 pt-4 pb-3"><div class="font-bold">Chargers at this site</div><div class="text-xs mute font-semibold mt-0.5">${cs.length} chargers, select one for details and actions</div></div><div style="max-height:400px;overflow-y:auto">${cs.map((c,i)=>`<button class="lrow" data-c="${i}"><div class="flex items-center justify-between gap-3"><div><div class="text-sm font-bold">${c.id}</div><div class="text-xs mute font-medium">${c.dc?'DC':'AC'} ${c.rated} kW, ${c.conn}</div></div><div class="text-right">${pill(c.st,CSC[c.st])}<div class="text-xs mute font-semibold mt-1">${c.st==='Charging'?c.kw.toFixed(1)+' kW now':c.st==='Available'?'Heartbeat '+c.hb+'s ago':'Silent for '+fm(c.hb)}</div></div></div></button>`).join('')}</div>`);return}
+  const rows=cur.ch.map(k=>{const x=st(k),is=issues(k),br=is.filter(i=>i.el>i.sla).length;
+    return{k,x,n:is.length,br,risk:is.reduce((t,i)=>t+i.imp,0),h:Math.max(0,Math.min(100,x.pct-br/x.ch*250-is.length/x.ch*50))}});
+  rows.sort(SORT==='health'?(a,b)=>a.h-b.h:SORT==='risk'?(a,b)=>b.risk-a.risk:(a,b)=>b.br-a.br||a.h-b.h);
+  const hc=h=>h>=95?'var(--ok)':h>=88?'var(--warn)':'var(--bad)';
+  $('#where').html(`<div class="px-5 pt-4 pb-3"><div class="font-bold">${lvl(cur.d+1)}s that need help first</div><div class="text-xs mute font-semibold mt-0.5">Health score is uptime minus penalties for SLA breaches and open issues</div><div class="flex flex-wrap gap-2 mt-3">${[['health','Lowest health'],['risk','Revenue at risk'],['sla','SLA breaches']].map(x=>`<button class="chip sortc ${SORT===x[0]?'on':''}" data-s2="${x[0]}">${x[1]}</button>`).join('')}</div></div>
+  <div style="max-height:400px;overflow-y:auto">${rows.map((r,i)=>`<button class="lrow" data-id="${r.k.id}"><div class="flex items-center gap-3"><span class="w-5 text-xs mute font-bold">${i+1}</span><div class="min-w-0 flex-1"><div class="text-sm font-bold truncate">${r.k.name}</div><div class="text-xs mute font-medium truncate">${n0(r.x.sites)} sites, ${n0(r.x.ch)} chargers (AC ${n0(r.x.ac)} / DC ${n0(r.x.dc)})</div></div><div class="text-right"><div class="text-lg font-extrabold leading-none" style="color:${hc(r.h)}">${r.h.toFixed(0)}</div><div class="text-[11px] mute font-semibold">health</div></div></div>
+  <div class="flex flex-wrap gap-x-4 gap-y-1 mt-2 pl-8 text-xs font-semibold"><span>Uptime <b style="color:${col(r.x.pct)}">${r.x.pct.toFixed(1)}%</b></span><span>${r.n} open</span><span style="color:${r.br?'var(--bad)':'inherit'}">${r.br} SLA breached</span><span>${inr(r.risk)}/hr at risk</span></div></button>`).join('')}</div>`)}
+const dimTo=id=>$('#msvg circle').each(function(){const k=$(this).attr('data-k');$(this).toggleClass('dim',id?!(k===id||k.startsWith(id+'/')):false)});
+$(document).on('mousemove','#msvg circle',function(e){const x=IDX[$(this).attr('data-k')],m=sm(x),o=$('#mapw')[0].getBoundingClientRect(),
+    t={status:`${m.pct.toFixed(1)}% online`,util:`${(m.util*100).toFixed(0)}% utilization`,fail:`Failure index ${(m.fail*100).toFixed(0)}`,rev:`${inr(m.rev)} today`}[LAYER];
+  let l=e.clientX-o.left+14;if(l>o.width-230)l-=250;
+  $('#tip').html(`<b>${x.name}</b><br><span class="mute">${x.p.name}, ${x.p.p.name}</span><br>${x.ac+x.dc} chargers (AC ${x.ac} / DC ${x.dc})<br><b>${t}</b>`).removeClass('hidden').css({left:l,top:e.clientY-o.top+14})})
+ .on('mouseleave','#msvg circle',()=>$('#tip').addClass('hidden'))
+ .on('click','#msvg circle',function(){go($(this).attr('data-k'))})
+ .on('click','#layers button',function(){LAYER=$(this).attr('data-l');map()})
+ .on('click','.lrow[data-id]',function(){go($(this).data('id'))})
+ .on('mouseenter','.lrow',function(){dimTo($(this).data('id'))}).on('mouseleave','.lrow',()=>dimTo(null))
+ .on('click','.sortc',function(){SORT=$(this).attr('data-s2');board()});
+
+/* ---------- piece 4: performance and insights ---------- */
+let RANGE='Live',MET='energy',TS=null,INS=[];
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],hl=h=>`${h%12||12} ${h<12?'am':'pm'}`;
+const base=s=>(s.ac*34+s.dc*150)*(s.on/s.ch);
+const fmV=v=>MET==='energy'?(v>=1000?(v/1000).toFixed(1)+' MWh':Math.round(v)+' kWh'):MET==='rev'?inr(v):n0(Math.round(v));
+function heat(){const r=rng(cur.id+'heat'),m=[];for(let d=0;d<7;d++){const row=[];for(let h=0;h<24;h++){
+  const w=d<5?.25+.55*Math.exp(-((h-9)**2)/6)+.95*Math.exp(-((h-19)**2)/8):.2+.9*Math.exp(-((h-14)**2)/22);row.push(Math.min(.95,w*.42*(.85+r()*.3)))}m.push(row)}return m}
+function series(){
+  const s=st(cur),r=rng(cur.id+RANGE+MET),b=base(s),n={Live:24,Today:24,'7D':7,'30D':30,Custom:14}[RANGE]||24,hr=n===24;
+  const dw=Array.from({length:24},(_,h)=>.25+.75*(Math.exp(-((h-9)**2)/8)*.8+Math.exp(-((h-19)**2)/9))),ds=dw.reduce((a,v)=>a+v,0),f={energy:1,rev:16.5,sess:1/18}[MET];
+  const c=[],pv=[],labels=[];
+  for(let i=0;i<n;i++){const w=hr?dw[i]/ds:1,wk=!hr&&i%7>=5?.82:1,d=new Date(Date.now()-(n-1-i)*864e5);
+    c.push(b*w*wk*f*(.9+r()*.2));pv.push(b*w*wk*f*(.84+r()*.2));
+    labels.push(hr?hl(i):RANGE==='7D'?d.toLocaleDateString('en-IN',{weekday:'short'}):d.toLocaleDateString('en-IN',{day:'numeric',month:'short'}))}
+  return{c,pv,n,hr,labels,tgt:hr?null:b*f*1.06}}
+function insights(hm){
+  const s=st(cur),L=issues(),out=[];
+  if(!cur.leaf&&cur.ch.length>1){const w=cur.ch.map(k=>{const x=st(k),is=issues(k),br=is.filter(i=>i.el>i.sla).length;return{k,x,n:is.length,br,h:x.pct-br/x.ch*250-is.length/x.ch*50}}).sort((a,b)=>a.h-b.h)[0];
+    out.push({c:'var(--bad)',t:`${w.k.name} is pulling ${cur.name} down`,x:`Uptime is ${w.x.pct.toFixed(1)}% against ${s.pct.toFixed(1)}% for all of ${cur.name}. It has ${w.n} open issues and ${w.br} past SLA.`,b:`Open ${w.k.name}`,id:w.k.id})}
+  const g={};L.forEach(i=>{g[i.t]=g[i.t]||{n:0,m:0};g[i.t].n++;g[i.t].m+=i.imp});const tot=L.reduce((a,i)=>a+i.imp,0),top=Object.entries(g).sort((a,b)=>b[1].m-a[1].m)[0];
+  if(top&&tot)out.push({c:'var(--warn)',t:`${top[0]} is the biggest revenue leak`,x:`${top[1].n} issue${top[1].n>1?'s':''} account for ${(top[1].m/tot*100).toFixed(0)}% of the ${inr(tot)}/hr currently at risk.`,b:'Review the queue'});
+  let mx=0,pd=0,ph=0,sum=0;hm.forEach((r,d)=>r.forEach((v,h)=>{sum+=v;if(v>mx){mx=v;pd=d;ph=h}}));
+  out.push({c:'var(--accent)',t:`Demand peaks on ${DAYS[pd]} around ${hl(ph)}`,x:`Utilization reaches ${(mx*100).toFixed(0)}%, about ${(mx/(sum/168)).toFixed(1)} times the weekly average. Have field teams and spares ready before this window.`});
+  if(s.ac&&s.dc)out.push({c:'var(--ok)',t:`DC is ${(s.dc/s.ch*100).toFixed(0)}% of chargers but ${(s.dc*150/(s.ac*34+s.dc*150)*100).toFixed(0)}% of energy`,x:`One DC charger delivers about ${(150/34).toFixed(1)} times the energy of an AC one, so a DC outage costs far more per hour.`});
+  return out}
+function perf(){
+  const s=st(cur),hm=heat(),T=series();TS=T;INS=insights(hm);
+  const W=640,H=250,pl=54,pr=12,pt=14,pb=28,ymax=Math.max(...T.c,...T.pv,T.tgt||0)*1.12;T.ymax=ymax;
+  const X=i=>pl+i/(T.n-1)*(W-pl-pr),Y=v=>pt+(1-v/ymax)*(H-pt-pb),ln=a=>a.map((v,i)=>`${i?'L':'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join('');
+  const step={24:4,7:1,14:2,30:5}[T.n],tot=T.c.reduce((a,v)=>a+v,0),ptot=T.pv.reduce((a,v)=>a+v,0),dlt=(tot/ptot-1)*100;
+  const grid=[0,1/3,2/3,1].map(f=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(ymax*f)}" y2="${Y(ymax*f)}" stroke="var(--line)"/><text x="${pl-8}" y="${Y(ymax*f)+4}" text-anchor="end" font-size="11" font-weight="600" fill="var(--mute)">${fmV(ymax*f)}</text>`).join('');
+  const xl=T.labels.map((t,i)=>i%step===0?`<text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--mute)">${t}</text>`:'').join('');
+  const trend=`<div class="px-5 pt-4 pb-2 flex flex-wrap items-start justify-between gap-3"><div><div class="font-bold">${{energy:'Energy delivered',rev:'Revenue',sess:'Sessions'}[MET]}, ${T.hr?'by hour':'by day'}</div><div class="text-sm font-bold mt-1">${fmV(tot)} <span class="text-xs font-bold" style="color:${dlt>=0?'var(--ok)':'var(--bad)'}">${dlt>=0?'▲':'▼'} ${Math.abs(dlt).toFixed(1)}% vs previous</span></div></div><div class="seg" id="metric">${[['energy','Energy'],['rev','Revenue'],['sess','Sessions']].map(x=>`<button data-m="${x[0]}" class="${MET===x[0]?'on':''}">${x[1]}</button>`).join('')}</div></div>
+  <div class="relative px-3 pb-3" id="trendw"><svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--accent);stop-opacity:.22"/><stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/></linearGradient></defs>${grid}${xl}
+  ${T.tgt?`<line x1="${pl}" x2="${W-pr}" y1="${Y(T.tgt)}" y2="${Y(T.tgt)}" stroke="var(--ok)" stroke-dasharray="5 4" stroke-width="1.4"/>`:''}
+  <path d="${ln(T.pv)}" fill="none" stroke="var(--mute)" stroke-width="1.6" stroke-dasharray="4 4" opacity=".7"/>
+  <path d="${ln(T.c)}L${X(T.n-1)},${Y(0)}L${X(0)},${Y(0)}Z" fill="url(#g1)"/><path d="${ln(T.c)}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+  <line id="tl" y1="${pt}" y2="${H-pb}" stroke="var(--mute)" stroke-dasharray="3 3" style="display:none"/><circle id="td" r="4.5" fill="var(--accent)" stroke="var(--panel)" stroke-width="2" style="display:none"/><rect id="tcap" x="0" y="0" width="${W}" height="${H}" fill="transparent"/></svg><div id="ttip" class="tipc hidden"></div>
+  <div class="flex flex-wrap gap-x-5 gap-y-1 px-3 pt-1 text-xs font-semibold mute"><span class="flex items-center gap-1.5"><i class="inline-block w-4 h-0.5" style="background:var(--accent)"></i>This period</span><span class="flex items-center gap-1.5"><i class="inline-block w-4 border-t-2 border-dashed" style="border-color:var(--mute)"></i>Previous period</span>${T.tgt?`<span class="flex items-center gap-1.5"><i class="inline-block w-4 border-t-2 border-dashed" style="border-color:var(--ok)"></i>Target</span>`:''}</div></div>`;
+  const rr=rng(cur.id+'down'),W2=[['Power loss',.34],['Network or SIM',.24],['Charger hardware',.16],['Firmware',.1],['Connector or cable damage',.09],['Vandalism or other',.07]].map(x=>[x[0],x[1]*(.7+rr()*.6)]).sort((a,b)=>b[1]-a[1]),ws=W2.reduce((a,x)=>a+x[1],0),
+    hrs=Math.round(s.ch*(1-s.pct/100)*24*({'7D':7,'30D':30,Custom:14}[RANGE]||1));
+  const down=`<div class="px-5 pt-4 pb-3"><div class="font-bold">Why chargers go down</div><div class="text-xs mute font-semibold mt-0.5">${n0(hrs)} charger-hours of downtime in this range</div></div><div class="px-5 pb-5 flex flex-col gap-3.5">${W2.map(x=>`<div><div class="flex justify-between text-[13px] font-semibold mb-1.5"><span>${x[0]}</span><span class="mute">${(x[1]/ws*100).toFixed(0)}%, ${n0(Math.round(hrs*x[1]/ws))} h</span></div><div class="bar"><div style="width:${x[1]/ws*100/W2[0][1]*ws/100*100}%;background:var(--accent)"></div></div></div>`).join('')}</div>`;
+  const heatH=`<div class="px-5 pt-4 pb-3 flex items-end justify-between gap-3"><div><div class="font-bold">When chargers are busiest</div><div class="text-xs mute font-semibold mt-0.5">Average utilization by weekday and hour</div></div><div class="flex items-center gap-2 text-xs mute font-semibold">Low<i class="inline-block h-2 w-16 rounded" style="background:linear-gradient(90deg,var(--hover),var(--accent))"></i>High</div></div>
+  <div class="px-5 pb-5"><div class="grid gap-[3px]" style="grid-template-columns:34px repeat(24,minmax(0,1fr))"><div></div>${Array.from({length:24},(_,h)=>`<div class="text-[10px] mute font-semibold text-center whitespace-nowrap">${h%4===0?hl(h).replace(' ',''):''}</div>`).join('')}${hm.map((row,d)=>`<div class="text-[11px] mute font-semibold self-center">${DAYS[d]}</div>`+row.map((v,h)=>`<div title="${DAYS[d]} ${hl(h)}: ${(v*100).toFixed(0)}% utilization" style="height:20px;border-radius:4px;background:color-mix(in srgb,var(--accent) ${Math.round(8+v/.55*92)}%,var(--hover))"></div>`).join('')).join('')}</div></div>`;
+  const sh=(a,b)=>a+b?a/(a+b)*100:0,ru=rng(cur.id+'acdc'),ua=14+ru()*8,ud=20+ru()*12;
+  const acdc=`<div class="px-5 pt-4 pb-3"><div class="font-bold">AC and DC compared</div><div class="text-xs mute font-semibold mt-0.5">Share of chargers, energy and revenue</div></div><div class="px-5 pb-5">${[['Chargers',s.ac,s.dc],['Energy',s.ac*34,s.dc*150],['Revenue',s.ac*34*15,s.dc*150*18]].map(x=>{const a=sh(x[1],x[2]);return `<div class="mb-4"><div class="flex justify-between text-xs font-semibold mb-1.5"><span>${x[0]}</span><span class="mute">AC ${a.toFixed(0)}% / DC ${(100-a).toFixed(0)}%</span></div><div class="bar" style="height:10px"><div style="width:${a}%;background:var(--ac)"></div><div style="width:${100-a}%;background:var(--accent)"></div></div></div>`}).join('')}<div class="flex gap-3 mt-5">${s.ac?`<div class="flex-1 rounded-lg p-3" style="background:var(--hover)"><div class="text-xs mute font-semibold">AC utilization</div><div class="font-extrabold mt-0.5">${ua.toFixed(0)}%</div></div>`:''}${s.dc?`<div class="flex-1 rounded-lg p-3" style="background:var(--hover)"><div class="text-xs mute font-semibold">DC utilization</div><div class="font-extrabold mt-0.5">${ud.toFixed(0)}%</div></div>`:''}</div></div>`;
+  $('#perf').html(`<div class="mt-2"><div class="font-extrabold text-lg">Performance and insights</div><div class="text-xs mute font-semibold mt-0.5">Charts follow the range at the top (${RANGE}). Insights are generated from the current scope.</div></div>
+  <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">${INS.slice(0,4).map((x,i)=>`<div class="panel p-4 flex gap-3"><span class="w-1 rounded-full self-stretch shrink-0" style="background:${x.c}"></span><div class="min-w-0"><div class="font-bold text-sm leading-snug">${x.t}</div><p class="text-[13px] mute font-medium mt-1 leading-relaxed">${x.x}</p>${x.b?`<button class="text-[13px] font-bold mt-2" style="color:var(--accent)" data-ia="${i}">${x.b}</button>`:''}</div></div>`).join('')}</div>
+  <div class="grid lg:grid-cols-5 gap-4"><div class="panel lg:col-span-3 overflow-hidden">${trend}</div><div class="panel lg:col-span-2 overflow-hidden">${down}</div></div>
+  <div class="grid lg:grid-cols-5 gap-4 mb-8"><div class="panel lg:col-span-3 overflow-hidden">${heatH}</div><div class="panel lg:col-span-2 overflow-hidden">${acdc}</div></div>`)}
+$(document).on('click','#metric button',function(){MET=$(this).attr('data-m');perf()})
+ .on('click','[data-ia]',function(){const a=INS[+$(this).attr('data-ia')];if(a.id)go(a.id);else $('#attn')[0].scrollIntoView({behavior:'smooth'})})
+ .on('mousemove','#tcap',function(e){const T=TS,b=this.getBoundingClientRect(),W=640,pl=54,pr=12,x=(e.clientX-b.left)/b.width*W;
+   let i=Math.round((x-pl)/(W-pl-pr)*(T.n-1));i=Math.max(0,Math.min(T.n-1,i));
+   const px=pl+i/(T.n-1)*(W-pl-pr),py=14+(1-T.c[i]/T.ymax)*(250-14-28),wr=$('#trendw')[0].getBoundingClientRect();
+   $('#tl').attr({x1:px,x2:px}).show();$('#td').attr({cx:px,cy:py}).show();
+   let l=px/W*b.width+(b.left-wr.left)+12;if(l>wr.width-190)l-=200;
+   $('#ttip').html(`<b>${T.labels[i]}</b><br>This period ${fmV(T.c[i])}<br><span class="mute">Previous ${fmV(T.pv[i])}</span>`).removeClass('hidden').css({left:l,top:py/250*b.height+(b.top-wr.top)-10})})
+ .on('mouseleave','#tcap',()=>{$('#tl,#td').hide();$('#ttip').addClass('hidden')});
+
+/* ---------- piece 5: charger drawer, command palette, wall mode ---------- */
+const CSC={Charging:'var(--accent)',Available:'var(--ok)',Faulted:'var(--bad)',Offline:'var(--mute)'};
+function chargers(s){if(s._c)return s._c;const r=rng(s.id+'ch'),code=s.p.name.slice(0,3).toUpperCase(),c=[];
+  for(let i=0;i<s.ac+s.dc;i++){const dc=i>=s.ac,on=i<s.on,rated=dc?[30,60,120][Math.floor(r()*3)]:[3.3,7.4,11][Math.floor(r()*3)],st_=on?(r()<.3?'Charging':'Available'):(r()<.35?'Faulted':'Offline');
+    c.push({id:`${code}-${String(s.name.length*13+i).padStart(4,'0')}`,dc,rated,st:st_,kw:st_==='Charging'?rated*(.45+r()*.5):0,kwh:Math.round(rated*(dc?2:5)*(.4+r())),ses:Math.floor(2+r()*(dc?14:7)),hb:on?Math.floor(2+r()*28):Math.floor(12+r()*600),fw:`v1.${7+Math.floor(r()*3)}.${Math.floor(r()*5)}`,conn:dc?(r()<.8?'CCS2':'GB/T'):(r()<.7?'Type 2':'Bharat AC001')})}
+  return s._c=c}
+function cdrawer(i){const s=cur,c=chargers(s)[i],ok=c.st==='Available'||c.st==='Charging';
+  const ev=ok?[[2,'Heartbeat received'],[c.st==='Charging'?9:25,c.st==='Charging'?'Charging session started':'Last session completed'],[80,'Meter values synced'],[240,'Firmware check passed']]:
+    [[c.hb,c.st==='Faulted'?'Fault raised: GroundFailure':'Lost connection to the platform'],[c.hb+1,'Session stopped by the charger'],[c.hb+300,'Last healthy heartbeat'],[c.hb+900,'Firmware check passed']];
+  const mini=(l,v)=>`<div class="rounded-lg p-3" style="background:var(--hover)"><div class="text-xs mute font-semibold">${l}</div><div class="font-extrabold mt-0.5">${v}</div></div>`,row=(l,v)=>`<div class="flex justify-between text-sm font-semibold py-2" style="border-top:1px solid var(--line)"><span class="mute">${l}</span><span>${v}</span></div>`;
+  const acts=(ok?['Remote start','Remote stop','Reboot','Unlock connector','Set unavailable','Update firmware']:['Reboot','Reset connector','Raise ticket','Call site contact']).map(a=>`<button class="btn line act" data-a="${a}">${a}</button>`).join('');
+  $('#dr').html(`<div class="p-6"><div class="flex items-start justify-between gap-4"><div><div class="mb-2">${pill(c.st,CSC[c.st])}</div><h2 class="text-xl font-extrabold">${c.id}</h2><p class="text-sm mute font-medium mt-1">${s.name}, ${s.p.name}</p></div><button class="btn xdr" aria-label="Close">✕</button></div>
+  <div class="grid grid-cols-3 gap-2 mt-5">${mini('Power now',c.st==='Charging'?c.kw.toFixed(1)+' kW':'0 kW')}${mini('Energy today',c.kwh+' kWh')}${mini('Sessions today',c.ses)}</div>
+  <div class="mt-5">${row('Type',`${c.dc?'DC':'AC'} ${c.rated} kW`)}${row('Connector',c.conn)}${row('Firmware',c.fw)}${row('Last heartbeat',ok?c.hb+' seconds ago':fm(c.hb)+' ago')}</div>
+  <div class="mt-6 font-bold text-sm mb-2">Quick actions</div><div class="flex flex-wrap gap-2">${acts}</div>
+  <div class="mt-6 font-bold text-sm mb-3">Recent events</div><div class="flex flex-col gap-3">${ev.map(e=>`<div class="flex gap-3 text-sm"><i class="w-2 h-2 rounded-full mt-1.5 shrink-0" style="background:var(--accent)"></i><div><div class="font-semibold">${e[1]}</div><div class="text-xs mute font-medium">${e[0]<60?e[0]+(e[0]===1?' second':' seconds'):fm(Math.round(e[0]/60))} ago</div></div></div>`).join('')}</div></div>`);
+  OPEN=null;$('#dr').addClass('open');$('#ov').removeClass('hidden')}
+/* command palette */
+let PAL=[],PI=0;
+const palOpen=()=>!$('#pal').hasClass('hidden');
+function closePal(){$('#pal').addClass('hidden').removeClass('flex')}
+function palItems(q){q=q.trim().toLowerCase();const out=[],path=o=>{const a=[];for(let x=o.p;x;x=x.p)a.unshift(x.name);return a.join(' / ')};
+  const A=[['Toggle dark mode',()=>$('#theme').click()],['Enter wall mode',()=>wall(true)],['Customize hierarchy',()=>$('#cfg').click()],['Go to India overview',()=>go(ROOT.id)]];
+  Object.values(IDX).filter(o=>o.d>0&&(q?o.name.toLowerCase().includes(q):o.d===1)).sort((a,b)=>(+b.name.toLowerCase().startsWith(q))-(+a.name.toLowerCase().startsWith(q))||a.d-b.d).slice(0,8)
+    .forEach(o=>out.push({g:'Places',t:o.name,s:`${lvl(o.d)}${path(o)?' in '+path(o):''}`,run:()=>go(o.id)}));
+  issues(ROOT).filter(i=>!q||(i.t+' '+i.site.name+' '+i.site.p.name).toLowerCase().includes(q)).slice(0,q?6:3).forEach(i=>out.push({g:'Issues',t:i.t,s:`${i.site.name}, ${i.site.p.name}`,run:()=>drawer(i.id)}));
+  A.filter(a=>!q||a[0].toLowerCase().includes(q)).forEach(a=>out.push({g:'Actions',t:a[0],s:'',run:a[1]}));
+  return out}
+function palRender(){const g={};PAL.forEach((x,i)=>(g[x.g]=g[x.g]||[]).push([x,i]));
+  $('#pl').html(PAL.length?Object.entries(g).map(([k,v])=>`<div class="px-4 pt-3 pb-1 text-xs mute font-semibold">${k}</div>`+v.map(([x,i])=>`<button class="pitem ${i===PI?'on':''}" data-p="${i}"><span class="font-bold text-sm">${x.t}</span><span class="text-xs mute font-medium truncate">${x.s}</span></button>`).join('')).join(''):`<div class="p-6 text-sm mute font-semibold text-center">Nothing matches. Try a city, a site or an issue type.</div>`)}
+function openPal(){if(palOpen())return;$('#pal').removeClass('hidden').addClass('flex');$('#q').blur();$('#pi').val('');PAL=palItems('');PI=0;palRender();$('#pi').focus()}
+const runPal=i=>{const x=PAL[i];if(x){closePal();x.run()}};
+/* wall mode */
+let WT=null;
+function wall(on){$('body').toggleClass('wall',on);clearInterval(WT);cur=ROOT;
+  if(on){let i=0;const seq=[ROOT,...ROOT.ch];WT=setInterval(()=>{i=(i+1)%seq.length;cur=seq[i];render()},15000);toast('Wall mode on. It cycles through zones every 15 seconds. Press Esc to exit')}
+  render()}
+$('#q').on('focus click',openPal);
+$(document).on('click','.lrow[data-c]',function(){cdrawer(+$(this).attr('data-c'))})
+ .on('input','#pi',function(){PAL=palItems(this.value);PI=0;palRender()})
+ .on('keydown','#pi',function(e){if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();PI=(PI+(e.key==='ArrowDown'?1:-1)+PAL.length)%Math.max(PAL.length,1);palRender();$('.pitem.on')[0]&&$('.pitem.on')[0].scrollIntoView&&$('.pitem.on')[0].scrollIntoView({block:'nearest'})}else if(e.key==='Enter')runPal(PI)})
+ .on('click','.pitem',function(){runPal(+$(this).attr('data-p'))})
+ .on('click','#pal',e=>{if(e.target.id==='pal')closePal()})
+ .on('click','#wall',()=>wall(!$('body').hasClass('wall')))
+ .on('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openPal();return}
+   if(e.key==='Escape'){if(palOpen())closePal();else if($('body').hasClass('wall'))wall(false)}});
+
+paintIcons();render();
+</script>
+</body>
+</html>
