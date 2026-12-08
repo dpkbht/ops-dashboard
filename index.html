@@ -63,6 +63,17 @@ body{font-family:Manrope,system-ui,sans-serif;background:var(--bg);color:var(--t
 .wall main{zoom:1.12}.wall #mapP{grid-column:1/-1}.wall #msvg{height:500px!important}
 .pitem{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;text-align:left;padding:9px 16px}
 .pitem.on,.pitem:hover{background:var(--hover)}
+.rt{width:100%;font-size:13.5px;border-collapse:collapse}
+.rt th{font-size:12.5px;color:var(--mute);font-weight:600;text-align:right;padding:10px 14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap;position:sticky;top:0;background:var(--panel);user-select:none}
+.rt th.l,.rt td.l{text-align:left}
+.rt td{padding:11px 14px;text-align:right;border-bottom:1px solid var(--line);font-weight:600;white-space:nowrap}
+.rt tbody tr{cursor:pointer}.rt tbody tr:hover{background:var(--hover)}
+.rt tfoot td{font-weight:800;background:var(--hover)}
+.rcard{display:block;text-align:left;padding:16px;border:1px solid var(--line);background:var(--panel);border-radius:12px;width:100%;cursor:pointer;transition:border-color .15s}
+.rcard:hover{border-color:var(--accent)}.rcard.soon{opacity:.62}
+.tag{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--hover);color:var(--mute);white-space:nowrap}
+.star{color:var(--line);font-size:17px;line-height:1;cursor:pointer}.star.on,.star:hover{color:var(--warn)}
+.sel{background:var(--hover);color:var(--text);border-radius:8px;padding:7px 10px;font-size:13px;font-weight:600;outline:none}
 #toast{position:fixed;right:20px;bottom:20px;background:var(--text);color:var(--bg);padding:10px 14px;border-radius:9px;font-size:13px;font-weight:600;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:60}
 #toast.show{opacity:1;transform:none}
 @media (max-width:900px){.row{grid-template-columns:1.6fr 1fr 1fr 20px}.row .hm,.irow .hm{display:none}.irow{grid-template-columns:1.8fr 1fr .9fr 20px}}
@@ -103,7 +114,7 @@ body{font-family:Manrope,system-ui,sans-serif;background:var(--bg);color:var(--t
     </header>
 
     <main class="flex-1 overflow-y-auto p-4 lg:p-7">
-      <div class="max-w-[1320px] mx-auto">
+      <div id="pgOps" class="max-w-[1320px] mx-auto">
         <div class="flex flex-wrap items-end justify-between gap-3 mb-6">
           <div>
             <h1 class="text-2xl font-extrabold tracking-tight" id="title">Operations overview</h1>
@@ -126,6 +137,9 @@ body{font-family:Manrope,system-ui,sans-serif;background:var(--bg);color:var(--t
 
         <section id="perf" class="flex flex-col gap-4"></section>
       </div>
+      <div id="pgHub" class="max-w-[1320px] mx-auto hidden"></div>
+      <div id="pgReport" class="max-w-[1320px] mx-auto hidden"></div>
+      <div id="pgMine" class="max-w-[1320px] mx-auto hidden"></div>
     </main>
   </div>
 </div>
@@ -146,6 +160,19 @@ body{font-family:Manrope,system-ui,sans-serif;background:var(--bg);color:var(--t
     <div id="pl" style="max-height:50vh;overflow-y:auto" class="pb-2"></div>
   </div>
 </div>
+<div id="smodal" class="fixed inset-0 hidden place-items-center z-50 p-4" style="background:rgba(8,12,20,.5)">
+  <div class="panel w-full max-w-md p-6">
+    <h2 class="font-extrabold text-lg">Schedule this report</h2>
+    <p class="text-sm mute font-medium mt-1 mb-4">It is emailed with the same scope, filters and range you see now.</p>
+    <div class="flex flex-col gap-3 text-sm font-semibold">
+      <label class="flex items-center gap-3"><span class="w-24 mute">Repeat</span><select id="sf" class="sel flex-1"><option>Daily</option><option selected>Weekly on Monday</option><option>Monthly on the 1st</option></select></label>
+      <label class="flex items-center gap-3"><span class="w-24 mute">Send at</span><select id="st" class="sel flex-1"><option>7:00 am</option><option selected>9:00 am</option><option>6:00 pm</option></select></label>
+      <label class="flex items-center gap-3"><span class="w-24 mute">Format</span><select id="sx" class="sel flex-1"><option selected>Excel</option><option>CSV</option><option>PDF</option></select></label>
+      <label class="flex items-center gap-3"><span class="w-24 mute">Send to</span><input id="sm" class="sel flex-1" placeholder="name@company.com, another@company.com"></label>
+    </div>
+    <div class="flex justify-end gap-2 mt-6"><button class="btn" id="scx">Cancel</button><button class="btn" style="background:var(--accent);color:#fff" id="ssv">Schedule</button></div>
+  </div>
+</div>
 <div id="toast"></div>
 
 <script>
@@ -163,7 +190,7 @@ search:'<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.6
 sun:'<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.2" y1="4.2" x2="5.6" y2="5.6"/><line x1="18.4" y1="18.4" x2="19.8" y2="19.8"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.2" y1="19.8" x2="5.6" y2="18.4"/><line x1="18.4" y1="5.6" x2="19.8" y2="4.2"/>',
 moon:'<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
 dn:'<polyline points="6 9 12 15 18 9"/>',
-rt:'<polyline points="9 18 15 12 9 6"/>',tv:'<rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/>'};
+rt:'<polyline points="9 18 15 12 9 6"/>',users:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',coin:'<circle cx="12" cy="12" r="10"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5"/><line x1="12" y1="6" x2="12" y2="8"/><line x1="12" y1="16" x2="12" y2="18"/>',trend:'<polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>',star:'<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',tool:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',tv:'<rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/>'};
 const svg=(n,s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[n]}</svg>`;
 const paintIcons=()=>$('[data-i]').each(function(){$(this).html(svg($(this).data('i')))});
 
@@ -204,7 +231,7 @@ function crumbs(){
   if(cur.ch.length)h+=`<button class="btn" id="sw" aria-label="Switch ${lvl(cur.d+1)}" style="padding:5px 6px">${svg('dn',16)}</button>`;
   $('#crumbs').html(h);
 }
-function render(){
+function renderOps(){
   const s=st(cur);crumbs();$('#pop').addClass('hidden');
   $('#title').text(cur.d===0?'Operations overview':cur.name);
   $('#sub').text(`${lvl(cur.d)} view: ${n0(s.sites)} sites, ${n0(s.ch)} chargers`);
@@ -214,15 +241,15 @@ function render(){
 function go(id){cur=IDX[id];render()}
 
 /* ---------- events ---------- */
-const NAV=[['grid','Overview'],['map','Live map'],['bell','Alerts'],['bld','Sites'],['zap','Chargers'],['act','Sessions'],['file','Reports']];
-$('#nav').html(NAV.map((n,i)=>`<a tabindex="0" data-n="${n[1]}" class="${i?'':'on'}">${svg(n[0],19)}<span class="hidden lg:inline">${n[1]}</span></a>`).join(''));
-$(document).on('click','.nav a',function(){const n=$(this).data('n');if(n==='Overview')return;toast(`${n} arrives in a later piece`)})
+const NAV=[['Dashboards'],['grid','Operations','ops'],['users','Support','soon'],['coin','Finance','soon'],['trend','Business','soon'],['tool','Field','soon'],['Reports'],['file','All reports','hub'],['star','My reports','mine'],['Manage'],['bld','Sites',''],['zap','Chargers',''],['act','Sessions','']];
+$('#nav').html(NAV.map(n=>n.length===1?`<div class="hidden lg:block px-3 pt-4 pb-1 text-xs mute font-semibold">${n[0]}</div><div class="lg:hidden my-2 h-px" style="background:var(--line)"></div>`:`<a tabindex="0" data-n="${n[1]}" data-pg="${n[2]}" class="${n[2]==='ops'?'on':''}">${svg(n[0],19)}<span class="hidden lg:inline">${n[1]}</span>${n[2]==='soon'?'<span class="hidden lg:inline tag ml-auto">Soon</span>':''}</a>`).join(''));
+$(document).on('click','.nav a',function(){navTo($(this))})
  .on('click','.crumb,.row',function(){go($(this).data('id'))})
  .on('click','#sw',function(e){e.stopPropagation();
    $('#pop').html(`<input id="pq" placeholder="Search ${lvl(cur.d+1).toLowerCase()}" class="w-full px-3 py-2 mb-1 rounded-lg outline-none text-sm font-medium" style="background:var(--hover);color:var(--text)">`+cur.ch.map(k=>`<button data-id="${k.id}"><span>${k.name}</span><span class="mute">${n0(st(k).ch)}</span></button>`).join('')).toggleClass('hidden');$('#pq').focus()})
  .on('click','#pop button',function(){go($(this).data('id'))})
  .on('click',e=>{if(!$(e.target).closest('#scopeWrap').length)$('#pop').addClass('hidden')})
- .on('click','#range button',function(){$('#range button').removeClass('on');$(this).addClass('on');RANGE=$(this).text();perf()})
+ .on('click','#range button',function(){$('#range button').removeClass('on');$(this).addClass('on');setRange($(this).text());if(PAGE==='report')rview();else perf()})
  .on('click','#bell',()=>{if($('body').hasClass('wall'))wall(false);$('#attn')[0].scrollIntoView({behavior:'smooth'})})
  .on('click','#exp',()=>toast('Export is wired in a later piece'))
  .on('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#q').focus()}if(e.key==='Escape'){$('#modal').addClass('hidden').removeClass('grid');$('#pop').addClass('hidden')}});
@@ -287,7 +314,7 @@ let SF='all',SHOWALL=false,LIST=[],OPEN=null;
 function attention(){
   LIST=issues();const cnt={all:LIST.length,crit:0,high:0,med:0};LIST.forEach(i=>cnt[i.sev]++);
   const L=LIST.filter(i=>SF==='all'||i.sev===SF),V=SHOWALL?L:L.slice(0,$('body').hasClass('wall')?6:8);
-  let h=`<div class="px-5 pt-4 pb-3 flex flex-wrap items-center justify-between gap-3"><div><div class="font-bold">Needs attention</div><div class="text-xs mute font-semibold mt-0.5">Ranked by severity, then revenue impact</div></div><div class="flex gap-2 flex-wrap chips">${[['all','All'],['crit','Critical'],['high','High'],['med','Medium']].map(c=>`<button class="chip ${SF===c[0]?'on':''}" data-f="${c[0]}">${c[1]}<b>${cnt[c[0]]}</b></button>`).join('')}</div></div>`;
+  let h=`<div class="px-5 pt-4 pb-3 flex flex-wrap items-center justify-between gap-3"><div><div class="font-bold">Needs attention</div><div class="text-xs mute font-semibold mt-0.5">Ranked by severity, then revenue impact. ${rl('outage','Outage report')}</div></div><div class="flex gap-2 flex-wrap chips">${[['all','All'],['crit','Critical'],['high','High'],['med','Medium']].map(c=>`<button class="chip ${SF===c[0]?'on':''}" data-f="${c[0]}">${c[1]}<b>${cnt[c[0]]}</b></button>`).join('')}</div></div>`;
   if(!L.length)h+=`<div class="p-8 text-center text-sm mute font-semibold" style="border-top:1px solid var(--line)">No open issues in ${cur.name}${SF==='all'?'':' at this severity'}. Nothing needs action right now.</div>`;
   else h+=`<div class="irow head"><div>Issue</div><div class="hm">Affected</div><div>SLA timer</div><div class="hm">Impact</div><div class="hm">Owner</div><div>Status</div><div></div></div>`;
   V.forEach(i=>{const rt=i.el/i.sla,sc=rt>=1?'var(--bad)':rt>=.7?'var(--warn)':'var(--mute)';
@@ -399,7 +426,7 @@ function perf(){
   const step={24:4,7:1,14:2,30:5}[T.n],tot=T.c.reduce((a,v)=>a+v,0),ptot=T.pv.reduce((a,v)=>a+v,0),dlt=(tot/ptot-1)*100;
   const grid=[0,1/3,2/3,1].map(f=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(ymax*f)}" y2="${Y(ymax*f)}" stroke="var(--line)"/><text x="${pl-8}" y="${Y(ymax*f)+4}" text-anchor="end" font-size="11" font-weight="600" fill="var(--mute)">${fmV(ymax*f)}</text>`).join('');
   const xl=T.labels.map((t,i)=>i%step===0?`<text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--mute)">${t}</text>`:'').join('');
-  const trend=`<div class="px-5 pt-4 pb-2 flex flex-wrap items-start justify-between gap-3"><div><div class="font-bold">${{energy:'Energy delivered',rev:'Revenue',sess:'Sessions'}[MET]}, ${T.hr?'by hour':'by day'}</div><div class="text-sm font-bold mt-1">${fmV(tot)} <span class="text-xs font-bold" style="color:${dlt>=0?'var(--ok)':'var(--bad)'}">${dlt>=0?'▲':'▼'} ${Math.abs(dlt).toFixed(1)}% vs previous</span></div></div><div class="seg" id="metric">${[['energy','Energy'],['rev','Revenue'],['sess','Sessions']].map(x=>`<button data-m="${x[0]}" class="${MET===x[0]?'on':''}">${x[1]}</button>`).join('')}</div></div>
+  const trend=`<div class="px-5 pt-4 pb-2 flex flex-wrap items-start justify-between gap-3"><div><div class="font-bold">${{energy:'Energy delivered',rev:'Revenue',sess:'Sessions'}[MET]}, ${T.hr?'by hour':'by day'}</div><div class="text-sm font-bold mt-1">${fmV(tot)} <span class="text-xs font-bold" style="color:${dlt>=0?'var(--ok)':'var(--bad)'}">${dlt>=0?'▲':'▼'} ${Math.abs(dlt).toFixed(1)}% vs previous</span></div><div class="mt-1">${rl('trends','Trends report')}</div></div><div class="seg" id="metric">${[['energy','Energy'],['rev','Revenue'],['sess','Sessions']].map(x=>`<button data-m="${x[0]}" class="${MET===x[0]?'on':''}">${x[1]}</button>`).join('')}</div></div>
   <div class="relative px-3 pb-3" id="trendw"><svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--accent);stop-opacity:.22"/><stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/></linearGradient></defs>${grid}${xl}
   ${T.tgt?`<line x1="${pl}" x2="${W-pr}" y1="${Y(T.tgt)}" y2="${Y(T.tgt)}" stroke="var(--ok)" stroke-dasharray="5 4" stroke-width="1.4"/>`:''}
   <path d="${ln(T.pv)}" fill="none" stroke="var(--mute)" stroke-width="1.6" stroke-dasharray="4 4" opacity=".7"/>
@@ -408,11 +435,11 @@ function perf(){
   <div class="flex flex-wrap gap-x-5 gap-y-1 px-3 pt-1 text-xs font-semibold mute"><span class="flex items-center gap-1.5"><i class="inline-block w-4 h-0.5" style="background:var(--accent)"></i>This period</span><span class="flex items-center gap-1.5"><i class="inline-block w-4 border-t-2 border-dashed" style="border-color:var(--mute)"></i>Previous period</span>${T.tgt?`<span class="flex items-center gap-1.5"><i class="inline-block w-4 border-t-2 border-dashed" style="border-color:var(--ok)"></i>Target</span>`:''}</div></div>`;
   const rr=rng(cur.id+'down'),W2=[['Power loss',.34],['Network or SIM',.24],['Charger hardware',.16],['Firmware',.1],['Connector or cable damage',.09],['Vandalism or other',.07]].map(x=>[x[0],x[1]*(.7+rr()*.6)]).sort((a,b)=>b[1]-a[1]),ws=W2.reduce((a,x)=>a+x[1],0),
     hrs=Math.round(s.ch*(1-s.pct/100)*24*({'7D':7,'30D':30,Custom:14}[RANGE]||1));
-  const down=`<div class="px-5 pt-4 pb-3"><div class="font-bold">Why chargers go down</div><div class="text-xs mute font-semibold mt-0.5">${n0(hrs)} charger-hours of downtime in this range</div></div><div class="px-5 pb-5 flex flex-col gap-3.5">${W2.map(x=>`<div><div class="flex justify-between text-[13px] font-semibold mb-1.5"><span>${x[0]}</span><span class="mute">${(x[1]/ws*100).toFixed(0)}%, ${n0(Math.round(hrs*x[1]/ws))} h</span></div><div class="bar"><div style="width:${x[1]/ws*100/W2[0][1]*ws/100*100}%;background:var(--accent)"></div></div></div>`).join('')}</div>`;
+  const down=`<div class="px-5 pt-4 pb-3"><div class="flex items-start justify-between gap-3"><div class="font-bold">Why chargers go down</div>${rl('outage','Outage report')}</div><div class="text-xs mute font-semibold mt-0.5">${n0(hrs)} charger-hours of downtime in this range</div></div><div class="px-5 pb-5 flex flex-col gap-3.5">${W2.map(x=>`<div><div class="flex justify-between text-[13px] font-semibold mb-1.5"><span>${x[0]}</span><span class="mute">${(x[1]/ws*100).toFixed(0)}%, ${n0(Math.round(hrs*x[1]/ws))} h</span></div><div class="bar"><div style="width:${x[1]/ws*100/W2[0][1]*ws/100*100}%;background:var(--accent)"></div></div></div>`).join('')}</div>`;
   const heatH=`<div class="px-5 pt-4 pb-3 flex items-end justify-between gap-3"><div><div class="font-bold">When chargers are busiest</div><div class="text-xs mute font-semibold mt-0.5">Average utilization by weekday and hour</div></div><div class="flex items-center gap-2 text-xs mute font-semibold">Low<i class="inline-block h-2 w-16 rounded" style="background:linear-gradient(90deg,var(--hover),var(--accent))"></i>High</div></div>
   <div class="px-5 pb-5"><div class="grid gap-[3px]" style="grid-template-columns:34px repeat(24,minmax(0,1fr))"><div></div>${Array.from({length:24},(_,h)=>`<div class="text-[10px] mute font-semibold text-center whitespace-nowrap">${h%4===0?hl(h).replace(' ',''):''}</div>`).join('')}${hm.map((row,d)=>`<div class="text-[11px] mute font-semibold self-center">${DAYS[d]}</div>`+row.map((v,h)=>`<div title="${DAYS[d]} ${hl(h)}: ${(v*100).toFixed(0)}% utilization" style="height:20px;border-radius:4px;background:color-mix(in srgb,var(--accent) ${Math.round(8+v/.55*92)}%,var(--hover))"></div>`).join('')).join('')}</div></div>`;
   const sh=(a,b)=>a+b?a/(a+b)*100:0,ru=rng(cur.id+'acdc'),ua=14+ru()*8,ud=20+ru()*12;
-  const acdc=`<div class="px-5 pt-4 pb-3"><div class="font-bold">AC and DC compared</div><div class="text-xs mute font-semibold mt-0.5">Share of chargers, energy and revenue</div></div><div class="px-5 pb-5">${[['Chargers',s.ac,s.dc],['Energy',s.ac*34,s.dc*150],['Revenue',s.ac*34*15,s.dc*150*18]].map(x=>{const a=sh(x[1],x[2]);return `<div class="mb-4"><div class="flex justify-between text-xs font-semibold mb-1.5"><span>${x[0]}</span><span class="mute">AC ${a.toFixed(0)}% / DC ${(100-a).toFixed(0)}%</span></div><div class="bar" style="height:10px"><div style="width:${a}%;background:var(--ac)"></div><div style="width:${100-a}%;background:var(--accent)"></div></div></div>`}).join('')}<div class="flex gap-3 mt-5">${s.ac?`<div class="flex-1 rounded-lg p-3" style="background:var(--hover)"><div class="text-xs mute font-semibold">AC utilization</div><div class="font-extrabold mt-0.5">${ua.toFixed(0)}%</div></div>`:''}${s.dc?`<div class="flex-1 rounded-lg p-3" style="background:var(--hover)"><div class="text-xs mute font-semibold">DC utilization</div><div class="font-extrabold mt-0.5">${ud.toFixed(0)}%</div></div>`:''}</div></div>`;
+  const acdc=`<div class="px-5 pt-4 pb-3"><div class="flex items-start justify-between gap-3"><div class="font-bold">AC and DC compared</div>${rl('energy','Energy report')}</div><div class="text-xs mute font-semibold mt-0.5">Share of chargers, energy and revenue</div></div><div class="px-5 pb-5">${[['Chargers',s.ac,s.dc],['Energy',s.ac*34,s.dc*150],['Revenue',s.ac*34*15,s.dc*150*18]].map(x=>{const a=sh(x[1],x[2]);return `<div class="mb-4"><div class="flex justify-between text-xs font-semibold mb-1.5"><span>${x[0]}</span><span class="mute">AC ${a.toFixed(0)}% / DC ${(100-a).toFixed(0)}%</span></div><div class="bar" style="height:10px"><div style="width:${a}%;background:var(--ac)"></div><div style="width:${100-a}%;background:var(--accent)"></div></div></div>`}).join('')}<div class="flex gap-3 mt-5">${s.ac?`<div class="flex-1 rounded-lg p-3" style="background:var(--hover)"><div class="text-xs mute font-semibold">AC utilization</div><div class="font-extrabold mt-0.5">${ua.toFixed(0)}%</div></div>`:''}${s.dc?`<div class="flex-1 rounded-lg p-3" style="background:var(--hover)"><div class="text-xs mute font-semibold">DC utilization</div><div class="font-extrabold mt-0.5">${ud.toFixed(0)}%</div></div>`:''}</div></div>`;
   $('#perf').html(`<div class="mt-2"><div class="font-extrabold text-lg">Performance and insights</div><div class="text-xs mute font-semibold mt-0.5">Charts follow the range at the top (${RANGE}). Insights are generated from the current scope.</div></div>
   <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">${INS.slice(0,4).map((x,i)=>`<div class="panel p-4 flex gap-3"><span class="w-1 rounded-full self-stretch shrink-0" style="background:${x.c}"></span><div class="min-w-0"><div class="font-bold text-sm leading-snug">${x.t}</div><p class="text-[13px] mute font-medium mt-1 leading-relaxed">${x.x}</p>${x.b?`<button class="text-[13px] font-bold mt-2" style="color:var(--accent)" data-ia="${i}">${x.b}</button>`:''}</div></div>`).join('')}</div>
   <div class="grid lg:grid-cols-5 gap-4"><div class="panel lg:col-span-3 overflow-hidden">${trend}</div><div class="panel lg:col-span-2 overflow-hidden">${down}</div></div>
@@ -449,10 +476,11 @@ let PAL=[],PI=0;
 const palOpen=()=>!$('#pal').hasClass('hidden');
 function closePal(){$('#pal').addClass('hidden').removeClass('flex')}
 function palItems(q){q=q.trim().toLowerCase();const out=[],path=o=>{const a=[];for(let x=o.p;x;x=x.p)a.unshift(x.name);return a.join(' / ')};
-  const A=[['Toggle dark mode',()=>$('#theme').click()],['Enter wall mode',()=>wall(true)],['Customize hierarchy',()=>$('#cfg').click()],['Go to India overview',()=>go(ROOT.id)]];
+  const A=[['Toggle dark mode',()=>$('#theme').click()],['Enter wall mode',()=>wall(true)],['Customize hierarchy',()=>$('#cfg').click()],['Go to India overview',()=>{show('ops');go(ROOT.id)}],['Open all reports',()=>show('hub')]];
   Object.values(IDX).filter(o=>o.d>0&&(q?o.name.toLowerCase().includes(q):o.d===1)).sort((a,b)=>(+b.name.toLowerCase().startsWith(q))-(+a.name.toLowerCase().startsWith(q))||a.d-b.d).slice(0,8)
     .forEach(o=>out.push({g:'Places',t:o.name,s:`${lvl(o.d)}${path(o)?' in '+path(o):''}`,run:()=>go(o.id)}));
   issues(ROOT).filter(i=>!q||(i.t+' '+i.site.name+' '+i.site.p.name).toLowerCase().includes(q)).slice(0,q?6:3).forEach(i=>out.push({g:'Issues',t:i.t,s:`${i.site.name}, ${i.site.p.name}`,run:()=>drawer(i.id)}));
+  CAT.filter(c=>c[4]&&(!q||(c[1]+' '+c[2]).toLowerCase().includes(q))).slice(0,q?5:3).forEach(c=>out.push({g:'Reports',t:c[1],s:c[2],run:()=>openReport(c[4])}));
   A.filter(a=>!q||a[0].toLowerCase().includes(q)).forEach(a=>out.push({g:'Actions',t:a[0],s:'',run:a[1]}));
   return out}
 function palRender(){const g={};PAL.forEach((x,i)=>(g[x.g]=g[x.g]||[]).push([x,i]));
@@ -461,7 +489,7 @@ function openPal(){if(palOpen())return;$('#pal').removeClass('hidden').addClass(
 const runPal=i=>{const x=PAL[i];if(x){closePal();x.run()}};
 /* wall mode */
 let WT=null;
-function wall(on){$('body').toggleClass('wall',on);clearInterval(WT);cur=ROOT;
+function wall(on){if(on&&PAGE!=='ops')show('ops');$('body').toggleClass('wall',on);clearInterval(WT);cur=ROOT;
   if(on){let i=0;const seq=[ROOT,...ROOT.ch];WT=setInterval(()=>{i=(i+1)%seq.length;cur=seq[i];render()},15000);toast('Wall mode on. It cycles through zones every 15 seconds. Press Esc to exit')}
   render()}
 $('#q').on('focus click',openPal);
@@ -473,6 +501,293 @@ $(document).on('click','.lrow[data-c]',function(){cdrawer(+$(this).attr('data-c'
  .on('click','#wall',()=>wall(!$('body').hasClass('wall')))
  .on('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openPal();return}
    if(e.key==='Escape'){if(palOpen())closePal();else if($('body').hasClass('wall'))wall(false)}});
+
+/* ---------- piece 6: reports hub, report template, reports ---------- */
+const CAT=[
+['Revenue and finance','Revenue summary','How much did we earn, and where?','Finance / Business',''],
+['Revenue and finance','Settlements and payouts','What do we owe partners, and what is settled?','Finance',''],
+['Revenue and finance','OCPI roaming settlement','How are roaming partners billed and paid?','Finance',''],
+['Revenue and finance','GST and invoice register','Is every invoice issued and reconciled?','Finance',''],
+['Revenue and finance','Tariff performance','Which prices lift or hurt usage?','Business / Finance',''],
+['Wallet and payments','Wallet report','How much money sits in wallets, and how is it moving?','Finance / Support','wallet'],
+['Wallet and payments','Recharge and Razorpay performance','Which payment methods fail, and why?','Finance / Support',''],
+['Wallet and payments','Wallet ledger and reconciliation','Do wallet credits match Razorpay settlements?','Finance',''],
+['Wallet and payments','Dormant and expiring balances','Whose money is sitting idle?','Finance',''],
+['Wallet and payments','Promo and cashback cost','Is our cashback paying for itself?','Business',''],
+['Energy and chargers','Charger energy report','Where does the energy go, and which chargers waste it?','Operations / Finance','energy'],
+['Energy and chargers','Site load and sanctioned demand','Which sites are close to their sanctioned load?','Operations',''],
+['Energy and chargers','Charger health scorecard','Which chargers need attention first?','Operations',''],
+['Reliability and outages','Outage report','Why do chargers go down, and how fast do we fix them?','Operations / Support','outage'],
+['Reliability and outages','Session failures by error code','Why do sessions fail to start or finish?','Operations / Support',''],
+['Reliability and outages','SLA compliance','Are we meeting each client SLA?','Operations',''],
+['Reliability and outages','Firmware status','Which chargers run outdated firmware?','Operations',''],
+['Customers and sessions','Trends','How are revenue, payments and charging behavior changing?','Everyone','trends'],
+['Customers and sessions','New vs repeat customers','Are customers coming back?','Business',''],
+['Customers and sessions','Retention cohorts','How long do new customers stay active?','Business',''],
+['Customers and sessions','Vehicle mix','Which vehicles use our network?','Business / Operations',''],
+['Support and service','Ticket volume and SLA','Is support keeping up?','Support',''],
+['Support and service','Repeat complaints by charger','Which chargers keep generating complaints?','Support / Operations',''],
+['Support and service','Failed-session refunds','How much are we refunding, and why?','Support / Finance',''],
+['Support and service','Notification delivery','Are SMS, WhatsApp and email reaching customers?','Support',''],
+['Field and rollout','Survey funnel','How many surveys turn into installations?','Field',''],
+['Field and rollout','Installation and commissioning pipeline','What is stuck between survey and live?','Field',''],
+['Field and rollout','Charger inventory','What do we own, and where is it?','Field / Operations',''],
+['Audit and admin','User activity','Who did what, and when?','Admin',''],
+['Audit and admin','Remote commands log','Which remote actions were sent to chargers?','Admin / Operations',''],
+['Audit and admin','Export log','Who exported which data?','Admin','']];
+const CATQ={'Revenue and finance':'Money in, money owed','Wallet and payments':'Balances, recharges, Razorpay','Energy and chargers':'Energy use and efficiency','Reliability and outages':'Downtime and failures','Customers and sessions':'Behavior and growth','Support and service':'Tickets and complaints','Field and rollout':'Surveys to live chargers','Audit and admin':'Accountability'};
+const ROLES={Finance:['wallet','Recharge and Razorpay performance','Wallet ledger and reconciliation','Revenue summary'],Operations:['outage','energy','trends','Charger health scorecard'],Support:['Ticket volume and SLA','Repeat complaints by charger','Failed-session refunds','wallet'],Executive:['trends','outage','Revenue summary','energy']};
+const RPT={};let PAGE='ops',RID=null,TAB=0,GB='next',TF='All',CMP=true,RSORT=null,SHOWROWS=25,ROLE='Operations',FAV={},RECENT=[],CUR_B=null,CUR_ROWS=[],MID=2;
+const MINE=[{t:'schedule',id:1,label:'Wallet report, All wallets, India',freq:'Weekly on Monday, 9:00 am',to:'Finance team',fmt:'Excel'}];
+const rl=(id,l)=>`<button class="text-[13px] font-bold" style="color:var(--accent)" data-rp="${id}">${l} ›</button>`;
+const F={n:v=>n0(Math.round(v)),r:inr,p:v=>v.toFixed(1)+'%',m:v=>fm(Math.round(v)),w:v=>n0(Math.round(v))+' W',h:v=>n0(Math.round(v))+' h',k:v=>n0(Math.round(v))+' kWh',kw:v=>v.toFixed(1)+' kW',t:v=>v,dt:v=>new Date(v).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})};
+const Dn=()=>({Live:1,Today:1,'7D':7,'30D':30,Custom:14}[RANGE]||1),NP=()=>({Live:24,Today:24,'7D':7,'30D':30,Custom:14}[RANGE]||24);
+const RLB={Live:'today',Today:'today','7D':'the last 7 days','30D':'the last 30 days',Custom:'the last 14 days'};
+const dv=(a,b)=>b?a/b:0,sm_=(rows,k)=>rows.reduce((a,r)=>a+r[k],0),sumo=(rows,ks)=>Object.fromEntries(ks.map(k=>[k,sm_(rows,k)]));
+const eb=e=>(e.s.ac*34+e.s.dc*150)*dv(e.s.on,e.s.ch)*e.k,dk=k=>(rng(cur.id+RID+TAB+k)()-.45)*14;
+const fsx=x=>TF==='AC'?{...x,dc:0,ch:x.ac,conn:x.ac,on:Math.round(dv(x.on*x.ac,x.ch))}:TF==='DC'?{...x,ac:0,ch:x.dc,conn:x.dc*2,on:Math.round(dv(x.on*x.dc,x.ch))}:x;
+const RE=[['Power loss',.34],['Network or SIM',.24],['Charger hardware',.16],['Firmware',.1],['Connector or cable damage',.09],['Vandalism or other',.07]];
+const setRange=r=>{RANGE=r;$('#range button').removeClass('on').filter((i,e)=>$(e).text()===r).addClass('on')};
+function ents(){const D=Dn();
+  if(GB==='day')return Array.from({length:D},(_,i)=>{const d=new Date(Date.now()-(D-1-i)*864e5),r=rng(cur.id+'d'+i);return{name:d.toLocaleDateString('en-IN',{day:'numeric',month:'short'}),sub:d.toLocaleDateString('en-IN',{weekday:'long'}),s:fsx(st(cur)),days:1,k:(.92+r()*.16)*(d.getDay()%6===0?.85:1)}});
+  let L;
+  if(cur.leaf&&GB!=='site')L=chargers(cur).filter(c=>TF==='All'||(TF==='AC')!==c.dc).map(c=>({name:c.id,sub:`${c.dc?'DC':'AC'} ${c.rated} kW, ${c.conn}`,s:{ac:c.dc?0:1,dc:c.dc?1:0,ch:1,on:/Available|Charging/.test(c.st)?1:0,conn:c.dc?2:1,sites:1,pct:0},days:D,k:1}));
+  else L=(GB==='site'?leaves(cur).sort((a,b)=>st(b).ch-st(a).ch).slice(0,60):cur.ch).map(o=>({name:o.name,sub:lvl(o.d),id:o.id,s:fsx(st(o)),days:D,k:1}));
+  return L.length?L:[{name:'No chargers match this filter',sub:'',s:{ac:0,dc:0,ch:0,on:0,conn:0,sites:0,pct:0},days:D,k:1}]}
+/* series and charts */
+function plabels(){const n=NP();return Array.from({length:n},(_,i)=>{if(n===24)return hl(i);const d=new Date(Date.now()-(n-1-i)*864e5);return n===7?d.toLocaleDateString('en-IN',{weekday:'short'}):d.toLocaleDateString('en-IN',{day:'numeric',month:'short'})})}
+function dist(total,seed){const n=NP(),r=rng(seed),w=Array.from({length:n},(_,i)=>(n===24?.25+.75*(Math.exp(-((i-9)**2)/8)*.8+Math.exp(-((i-19)**2)/9)):i%7>=5?.82:1)*(.9+r()*.2)),t=w.reduce((a,v)=>a+v,0);return w.map(x=>total*x/t)}
+const rser=(v,sp,seed)=>{const r=rng(seed);return Array.from({length:NP()},()=>v*(1+(r()-.5)*sp))};
+const CHD={};
+function lineChart(key,S,labels,fmt,o={}){
+  const W=640,H=230,pl=58,pr=12,pt=14,pb=28,n=labels.length,all=S.flatMap(x=>x.d);let mn=0,mx=Math.max(...all)*1.1||1;
+  if(o.zoom){const lo=Math.min(...all),hi=Math.max(...all),sp=(hi-lo)||1;mn=Math.max(0,lo-sp*.6);mx=hi+sp*.3}
+  const X=i=>pl+(n>1?i/(n-1):0)*(W-pl-pr),Y=v=>pt+(1-(v-mn)/((mx-mn)||1))*(H-pt-pb),step=Math.max(1,Math.ceil(n/7));
+  CHD[key]={S,labels,fmt,W,pl,pr,pt,pb,H,mn,mx};
+  const grid=[0,1/3,2/3,1].map(f=>{const v=mn+(mx-mn)*f;return `<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-8}" y="${Y(v)+4}" text-anchor="end" font-size="11" font-weight="600" fill="var(--mute)">${fmt(v)}</text>`}).join('');
+  const xl=labels.map((t,i)=>i%step===0?`<text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--mute)">${t}</text>`:'').join('');
+  const paths=[...S].reverse().map(x=>`<path d="${x.d.map((v,i)=>`${i?'L':'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join('')}" fill="none" stroke="${x.c}" stroke-width="${x.dash?1.6:2.4}" ${x.dash?'stroke-dasharray="4 4" opacity=".75"':''} stroke-linejoin="round" stroke-linecap="round"/>`).join('');
+  return `<div class="chw relative px-3 pb-3"><svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">${grid}${xl}${paths}<line class="tl" y1="${pt}" y2="${H-pb}" stroke="var(--mute)" stroke-dasharray="3 3" style="display:none"/><circle class="td" r="4.5" fill="var(--accent)" stroke="var(--panel)" stroke-width="2" style="display:none"/><rect class="rcap" data-ch="${key}" x="0" y="0" width="${W}" height="${H}" fill="transparent"/></svg><div class="ctip tipc hidden"></div><div class="flex flex-wrap gap-x-5 gap-y-1 px-3 pt-1 text-xs font-semibold mute">${S.map(x=>`<span class="flex items-center gap-1.5"><i class="inline-block w-4 ${x.dash?'border-t-2 border-dashed':'h-0.5'}" style="${x.dash?'border-color:'+x.c:'background:'+x.c}"></i>${x.n}</span>`).join('')}</div></div>`}
+const hbars=(items,fmt,max)=>{const m=max||Math.max(...items.map(x=>x.v))||1;return `<div class="px-5 pb-5 flex flex-col gap-3.5">${items.map(x=>`<div><div class="flex justify-between text-[13px] font-semibold mb-1.5"><span class="truncate pr-3">${x.l}</span><span class="mute shrink-0">${x.t||fmt(x.v)}</span></div><div class="bar"><div style="width:${Math.max(2,x.v/m*100)}%;background:${x.c||'var(--accent)'}"></div></div></div>`).join('')}</div>`};
+function hist(L,S,fmt){const W=420,H=210,pl=8,pb=26,pt=10,mx=Math.max(...S.flatMap(x=>x.d))*1.1||1,gw=(W-pl*2)/L.length;
+  return `<div class="px-3 pb-3"><svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">${L.map((l,i)=>S.map((x,j)=>{const bw=(gw-6)/S.length,h=x.d[i]/mx*(H-pt-pb);return `<rect x="${(pl+i*gw+3+j*bw).toFixed(1)}" y="${(H-pb-h).toFixed(1)}" width="${(bw-1.5).toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${x.c}"><title>${l}: ${x.n} ${fmt(x.d[i])}</title></rect>`}).join('')+`<text x="${(pl+i*gw+gw/2).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--mute)">${l}</text>`).join('')}</svg>${S.length>1?`<div class="flex gap-4 px-3 text-xs font-semibold mute">${S.map(x=>`<span class="flex items-center gap-1.5"><i class="inline-block w-2.5 h-2.5 rounded-sm" style="background:${x.c}"></i>${x.n}</span>`).join('')}</div>`:''}</div>`}
+const trend=(key,tot,fmt,o)=>lineChart(key,[{n:'This period',d:dist(tot,cur.id+key+RANGE),c:'var(--accent)'},...(CMP?[{n:'Previous period',d:dist(tot/(1+dk(key)/100),cur.id+key+'p'+RANGE),c:'var(--mute)',dash:1}]:[])],plabels(),fmt,o);
+const rtrend=(key,v,sp,fmt,o)=>lineChart(key,[{n:'This period',d:rser(v,sp,cur.id+key+RANGE),c:'var(--accent)'},...(CMP?[{n:'Previous period',d:rser(v*(1-dk(key)/300),sp,cur.id+key+'p'+RANGE),c:'var(--mute)',dash:1}]:[])],plabels(),fmt,Object.assign({zoom:1},o));
+const kt=(l,v,d,inv,note)=>`<div class="panel p-4"><div class="flex items-center justify-between gap-2"><span class="text-[13px] mute font-semibold">${l}</span>${CMP&&d!=null?`<span class="text-xs font-bold" style="color:${(inv?d<0:d>=0)?'var(--ok)':'var(--bad)'}">${d>=0?'▲':'▼'} ${Math.abs(d).toFixed(1)}%</span>`:''}</div><div class="text-[26px] font-extrabold leading-none mt-3">${v}</div><div class="text-xs mute font-medium mt-2.5">${note||''}</div></div>`;
+/* hub */
+function openReport(id){RID=id;TAB=0;GB='next';TF='All';RSORT=null;SHOWROWS=25;CMP=true;if(RANGE==='Live')setRange('7D');const n=CAT.find(c=>c[4]===id)[1];RECENT=[n,...RECENT.filter(x=>x!==n)].slice(0,4);show('report')}
+function show(pg){PAGE=pg;closeDr();if(pg!=='ops'&&$('body').hasClass('wall'))wall(false);
+  $('#pgOps,#pgHub,#pgReport,#pgMine').addClass('hidden');$({ops:'#pgOps',hub:'#pgHub',report:'#pgReport',mine:'#pgMine'}[pg]).removeClass('hidden');
+  $('.nav a').removeClass('on').filter(`[data-pg="${pg==='report'?'hub':pg}"]`).addClass('on');
+  $('#range').toggleClass('opacity-0 pointer-events-none',pg==='hub'||pg==='mine');$('main').scrollTop(0);
+  if(pg==='ops')renderOps();else if(pg==='hub')hub();else if(pg==='mine')mine();else rview()}
+function navTo(a){const pg=a.attr('data-pg'),n=a.attr('data-n');if(pg==='soon')toast(`The ${n} dashboard is designed next. It reuses the same widgets with its own layout`);else if(pg)show(pg);else toast(`${n} belongs to another CMS module`)}
+function render(){crumbs();$('#pop').addClass('hidden');if(PAGE==='ops')renderOps();else if(PAGE==='report')rview()}
+const rcard=c=>`<button class="rcard ${c[4]?'':'soon'}" data-r="${c[4]}" data-n="${c[1]}"><div class="flex justify-between items-start gap-2"><div class="font-bold text-sm">${c[1]}</div><span class="star ${FAV[c[1]]?'on':''}" data-f="${c[1]}" role="button" aria-label="Favorite">★</span></div><div class="text-[13px] mute font-medium mt-1 leading-snug">${c[2]}</div><div class="flex gap-1.5 mt-3 flex-wrap">${c[3].split(' / ').map(t=>`<span class="tag">${t}</span>`).join('')}${c[4]?'':'<span class="tag">Coming soon</span>'}</div></button>`;
+const byName=x=>CAT.find(c=>c[4]===x||c[1]===x);
+function hub(){
+  if(!$('#hbody').length)$('#pgHub').html(`<div class="flex flex-wrap items-end justify-between gap-4 mb-6"><div><h1 class="text-2xl font-extrabold tracking-tight">Reports</h1><p class="text-sm mute font-medium mt-1">Pick the question you want answered. Every report works the same way.</p></div><div class="flex gap-2 items-center"><label class="flex items-center gap-2 px-3 h-9 rounded-lg w-64" style="background:var(--hover)"><span class="mute">${svg('search',16)}</span><input id="hq" class="bg-transparent outline-none text-sm w-full font-medium" placeholder="Search by topic, team or question"></label><label class="text-[13px] font-semibold mute flex items-center gap-2">Viewing as<select id="role" class="sel">${Object.keys(ROLES).map(r=>`<option ${r===ROLE?'selected':''}>${r}</option>`).join('')}</select></label></div></div><div id="hbody"></div>`);
+  const q=($('#hq').val()||'').toLowerCase().trim(),favs=Object.keys(FAV).filter(k=>FAV[k]).map(byName).filter(Boolean),rec=RECENT.map(byName).filter(Boolean),grid=L=>`<div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">${L.map(rcard).join('')}</div>`;
+  let b;
+  if(q){const L=CAT.filter(c=>(c[0]+' '+c[1]+' '+c[2]+' '+c[3]).toLowerCase().includes(q));b=L.length?grid(L):`<div class="panel p-8 text-center text-sm mute font-semibold">Nothing matches. Try a team (Finance), a topic (wallet) or a question (why).</div>`}
+  else b=`<div class="mb-8"><div class="font-bold mb-3">Recommended for ${ROLE.toLowerCase()}</div>${grid(ROLES[ROLE].map(byName).filter(Boolean))}</div>`+(rec.length?`<div class="mb-8"><div class="font-bold mb-3">Recently opened</div>${grid(rec)}</div>`:'')+(favs.length?`<div class="mb-8"><div class="font-bold mb-3">Your favorites</div>${grid(favs)}</div>`:'')+[...new Set(CAT.map(c=>c[0]))].map(k=>`<div class="mb-8"><div class="flex items-baseline gap-3 mb-3"><div class="font-bold">${k}</div><div class="text-xs mute font-semibold">${CATQ[k]}</div></div>${grid(CAT.filter(c=>c[0]===k))}</div>`).join('');
+  $('#hbody').html(b)}
+function mine(){
+  const V=MINE.filter(x=>x.t==='view'),S=MINE.filter(x=>x.t==='schedule'),fv=Object.keys(FAV).filter(k=>FAV[k]).map(byName).filter(Boolean);
+  const box=(t,sub,h)=>`<div class="panel overflow-hidden mb-5"><div class="px-5 pt-4 pb-3"><div class="font-bold">${t}</div><div class="text-xs mute font-semibold mt-0.5">${sub}</div></div>${h}</div>`,empty=m=>`<div class="px-5 py-6 text-sm mute font-semibold" style="border-top:1px solid var(--line)">${m}</div>`;
+  const row=(a,b,btn)=>`<div class="flex items-center justify-between gap-4 px-5 py-3" style="border-top:1px solid var(--line)"><div class="min-w-0"><div class="text-sm font-bold truncate">${a}</div><div class="text-xs mute font-medium">${b}</div></div>${btn}</div>`;
+  $('#pgMine').html(`<div class="mb-6"><h1 class="text-2xl font-extrabold tracking-tight">My reports</h1><p class="text-sm mute font-medium mt-1">Saved views, scheduled emails and favorites. Everything here opens exactly as you left it.</p></div>`+
+   box('Scheduled deliveries','Reports emailed to you or your team automatically',S.length?S.map(x=>row(x.label,`${x.freq}, ${x.fmt}, to ${x.to}`,`<button class="btn line" data-del="${x.id}">Remove</button>`)).join(''):empty('Nothing scheduled yet. Open any report and choose Schedule.'))+
+   box('Saved views','A report with its scope, range and filters remembered',V.length?V.map(x=>row(x.label,`Saved view`,`<div class="flex gap-2"><button class="btn line" data-view="${x.id}">Open</button><button class="btn line" data-del="${x.id}">Remove</button></div>`)).join(''):empty('No saved views yet. Open a report, set it up, then choose Save view.'))+
+   box('Favorites','Starred from the Reports hub',fv.length?fv.map(c=>row(c[1],c[2],c[4]?`<button class="btn line" data-r2="${c[4]}">Open</button>`:`<span class="tag">Coming soon</span>`)).join(''):empty('Star any report in the hub to keep it close.')))}
+/* report view */
+function rview(){
+  const R=RPT[RID];if(!R){show('hub');return}
+  const cat=CAT.find(c=>c[4]===RID);if(cur.leaf&&GB==='site')GB='next';
+  const B=R.build();B.title=cat[1];CUR_B=B;
+  const gbl=GB==='day'?'Day':GB==='site'?'Site':cur.leaf?'Charger':lvl(cur.d+1);B.cols[0][1]=B.cols[0][0]==='name'?gbl:B.cols[0][1];
+  const k=B.kpis,kc=k.length%3===0?'lg:grid-cols-3':'lg:grid-cols-4';
+  const gbo=(cur.leaf?[['next','Charger'],['day','Day']]:[['next',lvl(cur.d+1)],['site','Site'],['day','Day']]).map(o=>`<option value="${o[0]}" ${GB===o[0]?'selected':''}>By ${o[1].toLowerCase()}</option>`).join('');
+  $('#pgReport').html(`<div class="flex items-center gap-2 text-sm font-semibold mute mb-3"><button class="hover:underline" data-pg-open="hub">Reports</button><span>${svg('rt',14)}</span><span>${cat[0]}</span></div>
+  <div class="flex flex-wrap items-end justify-between gap-4 mb-5"><div><h1 class="text-2xl font-extrabold tracking-tight">${cat[1]}</h1><p class="text-sm mute font-medium mt-1">${cat[2]} Showing ${cur.name}, ${RLB[RANGE]}.</p></div>
+  <div class="flex flex-wrap gap-2"><button class="btn line" id="r-save">${svg('star',16)}Save view</button><button class="btn line" id="r-sched">${svg('bell',16)}Schedule</button><button class="btn line" id="r-exp">${svg('file',16)}Export CSV</button></div></div>
+  <div class="flex flex-wrap items-center gap-3 mb-5">${R.tabs.length?`<div class="seg overflow-x-auto max-w-full" id="rtabs">${R.tabs.map((t,i)=>`<button data-t="${i}" class="whitespace-nowrap ${TAB===i?'on':''}">${t}</button>`).join('')}</div>`:''}<div class="flex-1"></div>
+  <select class="sel" id="r-type">${['All','AC','DC'].map(t=>`<option value="${t}" ${TF===t?'selected':''}>${t==='All'?'All chargers':t+' chargers only'}</option>`).join('')}</select>${R.gb===false?'':`<select class="sel" id="r-gb">${gbo}</select>`}
+  <label class="flex items-center gap-2 text-[13px] font-semibold mute cursor-pointer"><input type="checkbox" id="r-cmp" ${CMP?'checked':''}>Compare with previous</label></div>
+  <div class="grid grid-cols-2 ${kc} gap-3 mb-5">${k.map(x=>kt(...x)).join('')}</div>
+  <div class="mb-2 font-bold text-sm">Worth noticing</div><div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-3 mb-5">${B.ins.slice(0,4).map(x=>`<div class="panel p-4 flex gap-3"><span class="w-1 rounded-full self-stretch shrink-0" style="background:${x.c}"></span><div class="min-w-0"><div class="font-bold text-sm leading-snug">${x.t}</div><p class="text-[13px] mute font-medium mt-1 leading-relaxed">${x.x}</p></div></div>`).join('')}</div>
+  <div class="grid lg:grid-cols-5 gap-4 mb-5">${B.charts.map((c,i)=>`<div class="panel ${i?'lg:col-span-2':'lg:col-span-3'} overflow-hidden"><div class="px-5 pt-4 pb-2"><div class="font-bold">${c.t}</div><div class="text-xs mute font-semibold mt-0.5">${c.s}</div></div>${c.h}</div>`).join('')}</div>
+  <div class="panel overflow-hidden mb-5"><div class="px-5 pt-4 pb-3 flex flex-wrap items-center justify-between gap-3"><div><div class="font-bold">Details</div><div class="text-xs mute font-semibold mt-0.5" id="tcount"></div></div><input id="tsrch" class="sel" style="width:220px" placeholder="Filter rows"></div><div id="tbl" class="overflow-x-auto" style="max-height:560px;overflow-y:auto"></div><div id="tmore"></div></div>
+  <div class="panel p-5 mb-10"><div class="font-bold text-sm mb-2">How this is calculated</div><ul class="text-[13px] mute font-medium flex flex-col gap-1.5 list-disc pl-5">${B.foot.map(x=>`<li>${x}</li>`).join('')}</ul><div class="text-xs mute font-semibold mt-3">Data refreshed ${new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}. Figures in this prototype are generated sample data.</div></div>`);
+  tbl()}
+function tbl(){
+  const B=CUR_B,q=($('#tsrch').val()||'').toLowerCase().trim();let rows=B.rows.slice();
+  if(q)rows=rows.filter(r=>Object.values(r).some(v=>typeof v==='string'&&v.toLowerCase().includes(q)));
+  if(RSORT)rows.sort((a,b)=>{const x=a[RSORT[0]],y=b[RSORT[0]];return(typeof x==='string'?x.localeCompare(y):x-y)*RSORT[1]});
+  CUR_ROWS=rows;const V=rows.slice(0,SHOWROWS);
+  $('#tbl').html(`<table class="rt"><thead><tr>${B.cols.map(c=>`<th class="${c[3]==='l'||c[0]==='name'?'l':''}" data-k="${c[0]}">${c[1]}${RSORT&&RSORT[0]===c[0]?(RSORT[1]>0?' ↑':' ↓'):''}</th>`).join('')}</tr></thead><tbody>${V.map((r,i)=>`<tr data-i="${i}">${B.cols.map(c=>`<td class="${c[3]==='l'||c[0]==='name'?'l':''}">${c[0]==='name'?`<div class="font-bold">${r.name}</div>${r.sub?`<div class="text-xs mute font-medium">${r.sub}</div>`:''}`:c[2](r[c[0]])}</td>`).join('')}</tr>`).join('')||`<tr><td class="l" colspan="${B.cols.length}">No rows match.</td></tr>`}</tbody>${B.tot&&rows.length?`<tfoot><tr>${B.cols.map((c,i)=>`<td class="${i?'':'l'}">${i?(B.tot[c[0]]!==undefined?c[2](B.tot[c[0]]):''):'Total'}</td>`).join('')}</tr></tfoot>`:''}</table>`);
+  $('#tcount').text(`${n0(rows.length)} row${rows.length===1?'':'s'}${q?' match your filter':''}. Select a row for details.`);
+  $('#tmore').html(rows.length>25?`<button class="w-full py-3 text-sm font-bold" id="tmoreb" style="border-top:1px solid var(--line);color:var(--accent)">${SHOWROWS>25?'Show fewer rows':`Show all ${n0(rows.length)} rows`}</button>`:'')}
+function rdrawer(i){const r=CUR_ROWS[i],B=CUR_B;
+  $('#dr').html(`<div class="p-6"><div class="flex items-start justify-between gap-4"><div><div class="text-xs mute font-semibold mb-1">${B.title}</div><h2 class="text-xl font-extrabold">${r.name||F.dt(r.when)}</h2>${r.sub?`<p class="text-sm mute font-medium mt-1">${r.sub}</p>`:''}</div><button class="btn xdr" aria-label="Close">✕</button></div><div class="mt-5">${B.cols.filter(c=>c[0]!=='name').map(c=>`<div class="flex justify-between gap-4 text-sm font-semibold py-2.5" style="border-top:1px solid var(--line)"><span class="mute">${c[1]}</span><span class="text-right">${c[2](r[c[0]])}</span></div>`).join('')}</div>${r.id?`<button class="btn line mt-5" data-open="${r.id}">Open in the Operations dashboard</button>`:''}</div>`);
+  OPEN=null;$('#dr').addClass('open');$('#ov').removeClass('hidden')}
+function csv(){const B=CUR_B,e=v=>`"${String(typeof v==='number'?+v.toFixed(2):v).replace(/"/g,'""')}"`;
+  const t=[B.cols.map(c=>e(c[1])).join(','),...CUR_ROWS.map(r=>B.cols.map(c=>e(c[2]===F.dt?new Date(r[c[0]]).toISOString():r[c[0]])).join(','))].join('\n'),a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download=`${B.title.toLowerCase().replace(/ /g,'-')}-${cur.name.toLowerCase().replace(/ /g,'-')}-${RANGE.toLowerCase()}.csv`;a.click();toast(`Exported ${n0(CUR_ROWS.length)} rows`)}
+$(document).on('click','[data-rp]',function(){openReport($(this).attr('data-rp'))})
+ .on('click','[data-pg-open]',function(){show($(this).attr('data-pg-open'))})
+ .on('click','.rcard',function(e){if($(e.target).closest('.star').length)return;const id=$(this).attr('data-r');id?openReport(id):toast(`${$(this).attr('data-n')} is designed next. It will use the same layout as the other reports`)})
+ .on('click','.star',function(e){e.stopPropagation();const n=$(this).attr('data-f');FAV[n]=!FAV[n];$(this).toggleClass('on',FAV[n])})
+ .on('input','#hq',hub).on('change','#role',function(){ROLE=this.value;hub()})
+ .on('click','[data-r2]',function(){openReport($(this).attr('data-r2'))})
+ .on('click','[data-view]',function(){const v=MINE.find(x=>x.id==$(this).attr('data-view'));RID=v.rid;TAB=v.tab;GB=v.gb;TF=v.tf;RSORT=null;SHOWROWS=25;setRange(v.range);cur=IDX[v.scope]||ROOT;show('report')})
+ .on('click','[data-del]',function(){const i=MINE.findIndex(x=>x.id==$(this).attr('data-del'));if(i>-1)MINE.splice(i,1);mine()})
+ .on('click','#rtabs button',function(){TAB=+$(this).attr('data-t');RSORT=null;SHOWROWS=25;rview()})
+ .on('change','#r-type',function(){TF=this.value;rview()}).on('change','#r-gb',function(){GB=this.value;RSORT=null;rview()}).on('change','#r-cmp',function(){CMP=this.checked;rview()})
+ .on('input','#tsrch',()=>tbl())
+ .on('click','.rt th',function(){const k=$(this).attr('data-k'),first=typeof CUR_B.rows[0][k]==='string'?1:-1;RSORT=RSORT&&RSORT[0]===k?[k,-RSORT[1]]:[k,first];tbl()})
+ .on('click','.rt tbody tr[data-i]',function(){rdrawer(+$(this).attr('data-i'))})
+ .on('click','#tmoreb',()=>{SHOWROWS=SHOWROWS>25?25:1e5;tbl()})
+ .on('click','[data-open]',function(){const id=$(this).attr('data-open');closeDr();show('ops');go(id)})
+ .on('click','#r-exp',csv)
+ .on('click','#r-save',()=>{const cat=CAT.find(c=>c[4]===RID),R=RPT[RID];MINE.push({t:'view',id:MID++,rid:RID,tab:TAB,gb:GB,tf:TF,range:RANGE,scope:cur.id,label:`${cat[1]}${R.tabs.length?', '+R.tabs[TAB]:''}, ${cur.name}, ${RANGE}`});toast('View saved. Find it under My reports')})
+ .on('click','#r-sched',()=>$('#smodal').removeClass('hidden').addClass('grid'))
+ .on('click','#scx',()=>$('#smodal').addClass('hidden').removeClass('grid'))
+ .on('click','#ssv',()=>{const cat=CAT.find(c=>c[4]===RID),R=RPT[RID],to=$('#sm').val().trim()||'You';MINE.push({t:'schedule',id:MID++,label:`${cat[1]}${R.tabs.length?', '+R.tabs[TAB]:''}, ${cur.name}`,freq:`${$('#sf').val()}, ${$('#st').val()}`,to,fmt:$('#sx').val()});$('#smodal').addClass('hidden').removeClass('grid');toast('Scheduled. Manage it under My reports')})
+ .on('keydown',e=>{if(e.key==='Escape')$('#smodal').addClass('hidden').removeClass('grid')})
+ .on('mousemove','.rcap',function(e){const T=CHD[$(this).attr('data-ch')],b=this.getBoundingClientRect(),n=T.labels.length,wr=$(this).closest('.chw')[0].getBoundingClientRect(),x=(e.clientX-b.left)/b.width*T.W;
+   let i=Math.round((x-T.pl)/(T.W-T.pl-T.pr)*(n-1));i=Math.max(0,Math.min(n-1,i));
+   const px=T.pl+(n>1?i/(n-1):0)*(T.W-T.pl-T.pr),py=T.pt+(1-(T.S[0].d[i]-T.mn)/((T.mx-T.mn)||1))*(T.H-T.pt-T.pb),sib=$(this).siblings();
+   sib.filter('.tl').attr({x1:px,x2:px}).show();sib.filter('.td').attr({cx:px,cy:py}).show();
+   let l=px/T.W*b.width+(b.left-wr.left)+12;if(l>wr.width-200)l-=210;
+   $(this).closest('.chw').find('.ctip').html(`<b>${T.labels[i]}</b>${T.S.map(s=>`<br>${s.n}: ${T.fmt(s.d[i])}`).join('')}`).removeClass('hidden').css({left:l,top:py/T.H*b.height+(b.top-wr.top)-10})})
+ .on('mouseleave','.rcap',function(){$(this).siblings('.tl,.td').hide();$(this).closest('.chw').find('.ctip').addClass('hidden')});
+
+/* ----- report: wallet ----- */
+RPT.wallet={tabs:['All wallets','PPI','Closed'],build(){
+  const sh=[1,.62,.38][TAB],E=ents();
+  const rows=E.map(e=>{const r=rng(e.name+'w'+TAB+RANGE+TF),sp=eb(e)*16.5*.55*sh*e.days*(.92+r()*.16),rc=sp*(1.06+r()*.08),rf=sp*(.01+r()*.01),op=sp/e.days*9,cl=op+rc-sp-rf,us=Math.round(sp/(150*Math.max(1,Math.sqrt(e.days))));
+    return{name:e.name,sub:e.sub,id:e.id,op,rc,sp,rf,cl,net:rc-sp-rf,us,fee:rc*.019,dm:cl*(.17+r()*.08),nl:Math.round(us*(.03+r()*.03))}});
+  const T=sumo(rows,['op','rc','sp','rf','cl','net','us','fee','dm','nl']);
+  const M=[['UPI',96.4,.6],['Cards',91.8,.2],['Netbanking',88.9,.1],['Wallets',94.1,.1]].map(x=>({l:x[0],v:Math.min(99.5,x[1]+(rng(cur.id+x[0]+TAB)()-.5)*2.4),w:x[2]})),sa=M.reduce((a,x)=>a+x.v*x.w,0),lo=[...M].sort((a,b)=>a.v-b.v)[0],hi=[...M].sort((a,b)=>b.v-a.v)[0];
+  const tp=[...rows].sort((a,b)=>b.sp-a.sp)[0],pc=v=>F.p(dv(v,T.cl)*100);
+  const ins=[{c:'var(--warn)',t:`${inr(T.dm)} has not moved in 90+ days`,x:`That is ${pc(T.dm)} of the balance you owe customers, with no activity. A reminder campaign can bring some of it back.`},
+    {c:'var(--bad)',t:`${lo.l} recharges succeed only ${F.p(lo.v)}`,x:`${hi.l} succeeds ${F.p(hi.v)}. About ${inr(T.rc*(100-sa)/Math.max(sa,1))} of recharge attempts failed at Razorpay in this range.`},
+    {c:'var(--accent)',t:`${tp.name} drives ${F.p(dv(tp.sp,T.sp)*100)} of wallet spend`,x:`Spend attributed by where customers charged. Check offers and uptime here first.`},
+    TAB===1?{c:'var(--warn)',t:`${n0(T.nl)} users are close to the PPI balance limit`,x:'Nudge them to complete full KYC before their next recharge starts failing.'}:TAB===2?{c:'var(--accent)',t:'Closed wallet money stays on your network',x:'It can only be spent with you, so idle closed-wallet balance is a retention signal, not a liability to settle.'}:{c:'var(--ok)',t:'Cashback is paying for itself',x:`Promo credits cost about ${inr(T.rc*.012)} and were followed by roughly ${inr(T.rc*.012*4.3)} of extra spend.`}];
+  return{kpis:[['Wallet balance',inr(T.cl),dk('a'),0,'Closing balance, owed to customers'],['Recharges',inr(T.rc),dk('b'),0,`About ${n0(Math.round(T.rc/420))} recharges at ₹420 average`],['Wallet spend',inr(T.sp),dk('c'),0,'Used to pay for charging'],['Net float change',inr(T.net),dk('d'),0,'Recharges minus spend and refunds'],['Razorpay recharge success',F.p(sa),dk('e'),0,`Best ${hi.l}, weakest ${lo.l}`],['Active wallet users',n0(T.us),dk('f'),0,'Customers with a wallet transaction'],['Dormant balance',inr(T.dm),dk('g'),1,`${pc(T.dm)} of balance, idle 90+ days`],TAB===1?['Users near KYC limit',n0(T.nl),dk('h'),1,'Within 10% of the PPI limit']:['Razorpay fees (estimate)',inr(T.fee),dk('h'),1,'Until settlement reports are imported']],
+    ins,charts:[{t:'Recharges and spend',s:'Money coming in against money going out',h:lineChart('w1',[{n:'Recharges',d:dist(T.rc,cur.id+'wr'+TAB+RANGE),c:'var(--accent)'},{n:'Spend',d:dist(T.sp,cur.id+'ws'+TAB+RANGE),c:'var(--ac)'}],plabels(),F.r)},
+      {t:'Razorpay success by method',s:'Recharge attempts that were captured',h:hbars(M.map(x=>({l:x.l,v:x.v})),F.p,100)}],
+    cols:[['name',''],['op','Opening balance',F.r],['rc','Recharges',F.r],['sp','Spend',F.r],['rf','Refunds',F.r],['cl','Closing balance',F.r],['net','Net flow',F.r],['us','Active users',F.n],['fee','Razorpay fees (est.)',F.r],['dm','Dormant',F.r],...(TAB===1?[['nl','Near KYC limit',F.n]]:[])],rows,tot:T,
+    foot:['Wallet balance is the sum of closing balances of all wallet accounts in scope. It is money you owe customers.','Dormant balance is balance in wallets with no recharge or spend for 90 days.','Razorpay success is captured payments divided by attempted recharge orders. Fees are estimated until Razorpay settlement reports are matched.','PPI and closed wallets use the same layout so finance can compare them side by side.']}}};
+
+/* ----- report: charger energy ----- */
+RPT.energy={tabs:[],build(){
+  const E=ents(),D=Dn();
+  const rows=E.map(e=>{const r=rng(e.name+'en'+RANGE+TF),dl=eb(e)*e.days*(.93+r()*.14),dcs=dv(e.s.dc*150,e.s.ac*34+e.s.dc*150),iw=(e.s.ac*9+e.s.dc*140)*(.7+r()*.9)*(r()<.08?3.2:1),idle=iw*24*e.days*.82/1000,cons=dl+dl*dcs*.065+idle,pk=(e.s.ac*7.4*.55+e.s.dc*60*.62)*(.85+r()*.3);
+    return{name:e.name,sub:e.sub,id:e.id,dl,cons,idle,iw,chs:e.s.ch,wpc:dv(iw,e.s.ch),eff:dv(dl,cons)*100,pk,lf:dv(dl/(24*e.days),pk)*100,ses:dl/18,kps:18*(.9+r()*.2)}});
+  const T=sumo(rows,['dl','cons','idle','iw','chs','ses']);T.pk=sm_(rows,'pk')*.8;T.eff=dv(T.dl,T.cons)*100;T.wpc=dv(T.iw,T.chs);T.lf=dv(T.dl/(24*D),T.pk)*100;T.kps=dv(T.dl,T.ses);
+  const idl=rows.filter(r=>r.chs).sort((a,b)=>b.wpc-a.wpc),med=idl.length?idl[Math.floor(idl.length/2)].wpc:0,w=idl[0]||rows[0];
+  const dw=Array.from({length:24},(_,h)=>.25+.75*(Math.exp(-((h-9)**2)/8)*.8+Math.exp(-((h-19)**2)/9))),mw=dw.reduce((a,v)=>a+v,0)/24,avgL=dv(T.dl,24*D),pkh=dw.indexOf(Math.max(...dw));
+  const cov=95+rng(cur.id+'iq')()*3,hrs=Array.from({length:24},(_,h)=>hl(h));
+  return{kpis:[['Energy delivered',F.k(T.dl),dk('a'),0,'To vehicles, from session meter values'],['Energy consumed',F.k(T.cons),dk('b'),0,'Delivered plus conversion and idle loss'],['Efficiency',F.p(T.eff),dk('c'),0,'Delivered divided by consumed'],['Idle loss',F.k(T.idle),dk('d'),1,`${F.p(dv(T.idle,T.cons)*100)} of consumed, about ${inr(T.idle*8)} at ₹8 per kWh`],['Idle loss per charger',F.w(T.wpc),dk('e'),1,'Average standby draw between sessions'],['Peak load',F.kw(T.pk),dk('f'),1,'Estimated demand at the busiest hour'],['Load factor',F.p(T.lf),dk('g'),0,'Average load divided by peak load'],['Idle readings used',F.p(cov),null,0,'The rest were discarded: meter reset or missing session']],
+    ins:[{c:'var(--bad)',t:`${w.name} idles at ${F.w(w.wpc)} per charger`,x:`That is ${med?(w.wpc/med).toFixed(1):'much'} times the median of ${F.w(med)}. Check for a stuck relay, display or cooling fault.`},
+      {c:'var(--warn)',t:`Idle loss cost about ${inr(T.idle*8)}`,x:`At an assumed ₹8 per kWh. Fixing the worst 10% of chargers would recover roughly ${inr(T.idle*8*.35)}.`},
+      {c:'var(--accent)',t:`Load peaks around ${hl(pkh)}`,x:`Peak of ${F.kw(T.pk)} against an average of ${F.kw(avgL)} gives a load factor of ${F.p(T.lf)}. Time-of-day pricing can flatten it.`},
+      {c:'var(--ok)',t:'How idle loss is measured',x:`From meter readings between sessions. ${F.p(100-cov)} of gaps were left out because of meter resets or missing session events.`}],
+    charts:[{t:'Average load through the day',s:'Estimated kW drawn by chargers in scope',h:lineChart('e1',[{n:'This period',d:dw.map(x=>avgL*x/mw),c:'var(--accent)'},...(CMP?[{n:'Previous period',d:dw.map(x=>avgL/(1+dk('e1')/100)*x/mw),c:'var(--mute)',dash:1}]:[])],hrs,F.kw)},
+      {t:'Highest idle loss',s:'Standby draw per charger, top 8',h:hbars(idl.slice(0,8).map(r=>({l:r.name,v:r.wpc})),F.w)}],
+    cols:[['name',''],['dl','Delivered',F.k],['cons','Consumed',F.k],['idle','Idle loss',F.k],['wpc','Idle W per charger',F.w],['eff','Efficiency',F.p],['pk','Peak load',F.kw],['lf','Load factor',F.p],['ses','Sessions',F.n],['kps','kWh per session',v=>v.toFixed(1)]],rows,tot:T,
+    foot:['Idle loss = first meter reading of the next session minus last meter reading of the previous session, divided by the hours between them. Negative gaps and meter resets are discarded.','Watch for gaps that hide missed sessions: if a stop event was lost, delivered energy is wrongly counted as idle loss, so those gaps are flagged and left out.','On DC chargers whose meter sits on the output side, standby draw of the charger itself will not show. Treat very low idle readings on those with care.','Efficiency = energy delivered divided by energy consumed. Peak load is the estimated simultaneous demand, not the sum of every charger peak.']}}};
+
+/* ----- report: trends ----- */
+RPT.trends={tabs:['Revenue','Payments','Arrival and departure SoC','Charging time','Cancellations','Uptime and downtime'],build(){
+  const E=ents(),R_=e=>rng(e.name+'tr'+TAB+RANGE+TF),ps=e=>dv(e.s.dc*14,e.s.ac*5+e.s.dc*14),pr=e=>{const d=dv(e.s.dc*150,e.s.ac*34+e.s.dc*150);return 15*(1-d)+18*d},
+    top=(a,k)=>[...a].sort((x,y)=>y[k]-x[k])[0],bot=(a,k)=>[...a].sort((x,y)=>x[k]-y[k])[0],wa=(rows,k,wk)=>dv(rows.reduce((a,r)=>a+r[k]*r[wk],0),sm_(rows,wk)),
+    top8=(rows,k,f)=>[...rows].sort((a,b)=>b[k]-a[k]).slice(0,8).map(r=>({l:r.name,v:r[k]}));
+  let rows,T,kpis,ins,charts,cols,foot;
+  if(TAB===0){
+    rows=E.map(e=>{const r=R_(e),kwh=eb(e)*e.days*(.93+r()*.14),rev=kwh*pr(e);return{name:e.name,sub:e.sub,id:e.id,rev,kwh,ses:kwh/18,ppk:dv(rev,kwh),rpc:dv(rev,e.s.ch*e.days),cd:e.s.ch*e.days}});
+    T=sumo(rows,['rev','kwh','ses','cd']);T.ppk=dv(T.rev,T.kwh);T.rpc=dv(T.rev,T.cd);
+    const a=top(rows,'rev'),lo=bot(rows.filter(r=>r.cd),'rpc')||rows[0],hi=top(rows,'rpc');
+    kpis=[['Revenue',inr(T.rev),dk('a'),0,'Gross, before taxes'],['Energy sold',F.k(T.kwh),dk('b'),0,'Delivered to vehicles'],['Average price',`₹${T.ppk.toFixed(2)} per kWh`,dk('c'),0,'Revenue per kWh sold'],['Revenue per charger per day',inr(T.rpc),dk('d'),0,'Across chargers in scope'],['Sessions',n0(Math.round(T.ses)),dk('e'),0,'Estimated at 18 kWh each'],['Average per session',inr(dv(T.rev,T.ses)),dk('f'),0,'Revenue divided by sessions']];
+    ins=[{c:'var(--accent)',t:`${a.name} brings in ${F.p(dv(a.rev,T.rev)*100)} of revenue`,x:`Highest earner in this view. A loss of uptime here moves the total most.`},{c:'var(--warn)',t:'Earnings per charger vary widely',x:`${inr(hi.rpc)} a day at ${hi.name} against ${inr(lo.rpc)} at ${lo.name}. Compare pricing, location and uptime at the low end.`},{c:'var(--ok)',t:`Average price is ₹${T.ppk.toFixed(2)} per kWh`,x:'DC sessions earn more per kWh than AC, so a higher DC share lifts this figure.'}];
+    charts=[{t:'Revenue',s:'This period against the previous one',h:trend('t0',T.rev,F.r)},{t:'Top earners',s:'Revenue, top 8',h:hbars(top8(rows,'rev'),F.r)}];
+    cols=[['name',''],['rev','Revenue',F.r],['kwh','Energy sold',F.k],['ses','Sessions',F.n],['ppk','₹ per kWh',v=>'₹'+v.toFixed(2)],['rpc','Revenue per charger per day',F.r]];
+    foot=['Revenue is gross before taxes, from completed sessions and wallet or direct payments.','Revenue per charger per day divides revenue by charger-days in scope.']}
+  else if(TAB===1){
+    rows=E.map(e=>{const r=R_(e),ses=eb(e)*e.days/18,att=ses*1.07,rate=(93+r()*5)/100,fail=att*(1-rate),tk=300*(.9+r()*.2);return{name:e.name,sub:e.sub,id:e.id,att,rate:rate*100,fail,fv:fail*tk,ref:att*rate*(.008+r()*.01)*tk,paid:att-fail}});
+    T=sumo(rows,['att','fail','fv','ref','paid']);T.rate=dv(T.paid,T.att)*100;
+    const M=[['UPI',96.4],['Cards',91.8],['Netbanking',88.9],['Platform wallet',99.6]].map(x=>({l:x[0],v:Math.min(99.9,x[1]+(rng(cur.id+x[0]+'p'+TAB)()-.5)*2)})),lo=bot(M,'v'),w=bot(rows.filter(r=>r.att),'rate')||rows[0];
+    kpis=[['Payment success rate',F.p(T.rate),dk('a'),0,'Payments captured over attempted'],['Failed payments',n0(Math.round(T.fail)),dk('b'),1,'Attempts that did not complete'],['Failed value',inr(T.fv),dk('c'),1,'Revenue at stake in failed attempts'],['Average ticket',inr(dv(T.fv,T.fail)),dk('d'),0,'Per payment'],['Refund rate',F.p(dv(T.ref,T.fv+T.paid*300)*100*10),dk('e'),1,'Refunds as a share of paid value'],['Platform wallet share','55.0%',dk('f'),0,'Sessions paid from the wallet']];
+    ins=[{c:'var(--bad)',t:`${lo.l} succeeds only ${F.p(lo.v)}`,x:'The weakest method. Offer UPI first at checkout and watch bank-side failures.'},{c:'var(--warn)',t:`${w.name} has the lowest success rate`,x:`${F.p(w.rate)} against ${F.p(T.rate)} overall. Check network quality and checkout drop-off there.`},{c:'var(--accent)',t:`${inr(T.fv)} was lost to failed payments`,x:'Each retry that succeeds recovers revenue directly. Prompt customers to retry or switch method.'}];
+    charts=[{t:'Payment success rate',s:'Share of attempts captured',h:rtrend('t1',T.rate,.02,F.p)},{t:'Success by method',s:'Razorpay methods and the platform wallet',h:hbars(M,F.p,100)}];
+    cols=[['name',''],['att','Attempts',F.n],['rate','Success rate',F.p],['fail','Failed',F.n],['fv','Failed value',F.r],['ref','Refunds',F.r]];
+    foot=['Success rate = captured payments divided by attempted payments, from Razorpay and the platform wallet.','Failed value estimates the revenue behind failed attempts at the average ticket.']}
+  else if(TAB===2){
+    rows=E.map(e=>{const r=R_(e),ses=eb(e)*e.days/18,p=ps(e),cov=Math.min(98,(p*85+(1-p)*12)*(.9+r()*.2)),sw=ses*cov/100,arr=29+r()*12,dep=p*86+(1-p)*68+(r()-.5)*8;return{name:e.name,sub:e.sub,id:e.id,ses,sw,cov,arr,dep,gain:dep-arr,low:(10+r()*20)*(p>.5?.7:1.2)}});
+    T=sumo(rows,['ses','sw']);T.cov=dv(T.sw,T.ses)*100;['arr','dep','gain','low'].forEach(k=>T[k]=wa(rows,k,'sw'));
+    const g=(m,sd,n)=>Array.from({length:10},(_,i)=>{const c=i*10+5;return Math.exp(-((c-m)**2)/(2*sd*sd))}),nm=a=>{const t=a.reduce((x,y)=>x+y,0)||1;return a.map(v=>v/t*100)},w=top(rows.filter(r=>r.sw),'low')||rows[0];
+    kpis=[['Average arrival SoC',F.p(T.arr),dk('a'),0,'When the plug goes in'],['Average departure SoC',F.p(T.dep),dk('b'),0,'When the session ends'],['Average SoC gained',F.p(T.gain),dk('c'),0,'Points added per session'],['Leaving under 60%',F.p(T.low),dk('d'),1,'Sessions that end early'],['SoC coverage',F.p(T.cov),null,0,'Share of sessions that report SoC'],['Sessions with SoC',n0(Math.round(T.sw)),dk('f'),0,'Used for these figures']];
+    ins=[{c:'var(--bad)',t:`${w.name}: ${F.p(w.low)} of sessions end under 60%`,x:'Customers leaving early point to interrupted or slow charging. Check outages and power limits there.'},{c:'var(--warn)',t:`Only ${F.p(T.cov)} of sessions report SoC`,x:'AC chargers and some vehicles do not send it, so read these numbers as weighted towards DC.'},{c:'var(--accent)',t:`Customers add ${F.p(T.gain)} on average`,x:`Arriving near ${F.p(T.arr)} and leaving near ${F.p(T.dep)}. A lower arrival SoC means more urgent, price-insensitive demand.`}];
+    charts=[{t:'Arrival and departure SoC',s:'Share of sessions in each 10-point band',h:hist(['0','10','20','30','40','50','60','70','80','90'],[{n:'Arrival',d:nm(g(T.arr,14)),c:'var(--ac)'},{n:'Departure',d:nm(g(T.dep,11)),c:'var(--accent)'}],v=>v.toFixed(0)+'%')},{t:'Average departure SoC',s:'Trend over the range',h:rtrend('t2',T.dep,.05,F.p)}];
+    cols=[['name',''],['sw','Sessions with SoC',F.n],['cov','Coverage',F.p],['arr','Arrival',F.p],['dep','Departure',F.p],['gain','Gained',F.p],['low','Leaving under 60%',F.p]];
+    foot=['SoC comes from charger meter values and is only available when both charger and vehicle report it. Coverage is shown so partial data is never hidden.','Leaving under 60% counts sessions ending below that SoC, which usually means an interruption or a customer short on time.']}
+  else if(TAB===3){
+    rows=E.map(e=>{const r=R_(e),ses=eb(e)*e.days/18,p=ps(e),avg=((1-p)*165+p*38)*(.9+r()*.2),ks=18*(.9+r()*.2);return{name:e.name,sub:e.sub,id:e.id,ses,avg,kw:ks/(avg/60),ks,short:3+r()*9,over:8+r()*30}});
+    T=sumo(rows,['ses']);['avg','kw','ks','short','over'].forEach(k=>T[k]=wa(rows,k,'ses'));
+    const p0=dv(sm_(E,'days')&&E.reduce((a,e)=>a+e.s.dc*14,0),E.reduce((a,e)=>a+e.s.ac*5+e.s.dc*14,0)),mix=(a,d)=>a.map((v,i)=>v*(1-p0)+d[i]*p0),w=top(rows.filter(r=>r.ses),'short')||rows[0];
+    kpis=[['Average charging time',fm(T.avg),dk('a'),0,'Plug-in to session end'],['Median charging time',fm(T.avg*.82),dk('b'),0,'Half of sessions are shorter'],['Average power',F.kw(T.kw),dk('c'),0,'Energy over charging time'],['Sessions under 10 min',F.p(T.short),dk('d'),1,'Often a failed or aborted start'],['Average overstay',fm(T.over),dk('e'),1,'Plugged in after charging ends'],['Energy per session',`${T.ks.toFixed(1)} kWh`,dk('f'),0,'Average']];
+    ins=[{c:'var(--bad)',t:`${w.name}: ${F.p(w.short)} of sessions end under 10 minutes`,x:'Short sessions usually mean failed starts or faults. Compare with that location outage history.'},{c:'var(--warn)',t:`Customers stay plugged in ${fm(T.over)} too long`,x:'An overstay alert or idle fee frees bays at busy sites without adding chargers.'},{c:'var(--accent)',t:`Average power is ${F.kw(T.kw)}`,x:'Compare this with rated power by charger type. A big gap points to derating, a weak vehicle limit or cable faults.'}];
+    charts=[{t:'How long sessions last',s:'Share of sessions by duration',h:hist(['<10m','10-20','20-30','30-60','1-2h','2-4h','4h+'],[{n:'Sessions',d:mix([.03,.02,.02,.08,.2,.35,.3],[.05,.2,.3,.35,.08,.02,0]).map(v=>v*100),c:'var(--accent)'}],v=>v.toFixed(0)+'%')},{t:'Average charging time',s:'Trend over the range (minutes)',h:rtrend('t3',T.avg,.06,v=>Math.round(v)+' min')}];
+    cols=[['name',''],['ses','Sessions',F.n],['avg','Average time',F.m],['kw','Average power',F.kw],['ks','kWh per session',v=>v.toFixed(1)],['short','Under 10 min',F.p],['over','Overstay',F.m]];
+    foot=['Charging time runs from the start to the end of the charging transaction. Overstay is the time the vehicle stayed plugged in after energy flow stopped.','Sessions under 10 minutes are counted separately because they are often failed or aborted starts.']}
+  else if(TAB===4){
+    rows=E.map(e=>{const r=R_(e),bk=eb(e)*e.days/18*.22,c=bk*(.06+r()*.08),sy=c*(.3+r()*.15);return{name:e.name,sub:e.sub,id:e.id,bk,c,rate:dv(c,bk)*100,cu:c-sy,sy,ns:bk*(.02+r()*.03),lost:c*300}});
+    T=sumo(rows,['bk','c','cu','sy','ns','lost']);T.rate=dv(T.c,T.bk)*100;
+    const R2=[['Customer changed plans',.31],['Charger unavailable',.24],['Payment failed',.14],['Waiting time too long',.12],['Price',.09],['Other',.1]].map(x=>({l:x[0],v:x[1]*(.8+rng(cur.id+x[0]+RANGE)()*.4)})),w=top(rows.filter(r=>r.bk),'rate')||rows[0];
+    kpis=[['Cancellations',n0(Math.round(T.c)),dk('a'),1,'Bookings cancelled before use'],['Cancellation rate',F.p(T.rate),dk('b'),1,'Cancelled over booked'],['Caused by us',F.p(dv(T.sy,T.c)*100),dk('c'),1,'Charger or payment problems'],['No-shows',n0(Math.round(T.ns)),dk('d'),1,'Booked but never arrived'],['Revenue lost',inr(T.lost),dk('e'),1,'Cancellations at average ticket'],['Bookings',n0(Math.round(T.bk)),dk('f'),0,'Reservations made']];
+    ins=[{c:'var(--bad)',t:`${w.name} cancels the most: ${F.p(w.rate)}`,x:`Against ${F.p(T.rate)} overall. Look at charger availability and waiting times there.`},{c:'var(--warn)',t:`${F.p(dv(T.sy,T.c)*100)} of cancellations were caused by us`,x:'Charger unavailable and payment failures are fixable. Customer plan changes are not.'},{c:'var(--accent)',t:`${inr(T.lost)} of revenue walked away`,x:'Reservation reminders and a short hold-then-release window can win some of it back.'}];
+    const rs=[...R2].sort((a,b)=>b.v-a.v),rt=rs.reduce((a,x)=>a+x.v,0);
+    charts=[{t:'Cancellation rate',s:'Trend over the range',h:rtrend('t4',T.rate,.18,F.p)},{t:'Why bookings are cancelled',s:'Share of cancellations',h:hbars(rs.map(x=>({l:x.l,v:x.v/rt*100,t:F.p(x.v/rt*100)})),F.p)}];
+    cols=[['name',''],['bk','Bookings',F.n],['c','Cancelled',F.n],['rate','Rate',F.p],['cu','By customer',F.n],['sy','By us',F.n],['ns','No-shows',F.n],['lost','Revenue lost',F.r]];
+    foot=['A cancellation is a reservation cancelled by the customer or by the system before charging starts.','No-shows are reservations that expired without a session. Revenue lost uses the average ticket.']}
+  else{
+    rows=E.map(e=>{const r=R_(e),pc=Math.min(100,dv(e.s.on,e.s.ch)*100+(e.k-1)*8),dn=e.s.ch*(1-pc/100)*24*e.days,ou=Math.round(dn/3.4*(.8+r()*.4)),rph=dv(e.s.ac*34*15+e.s.dc*150*18,e.s.ch)/24;return{name:e.name,sub:e.sub,id:e.id,up:e.s.ch?pc:0,dn,ou,mttr:ou?dn/ou*60:0,lost:dn*rph,cd:e.s.ch*24*e.days}});
+    T=sumo(rows,['dn','ou','lost','cd']);T.up=T.cd?100-T.dn/T.cd*100:0;T.mttr=dv(T.dn,T.ou)*60;
+    const w=bot(rows.filter(r=>r.cd),'up')||rows[0],cz=RE.map(x=>({l:x[0],v:T.dn*x[1]*(.8+rng(cur.id+x[0]+'u'+RANGE)()*.4)})).sort((a,b)=>b.v-a.v);
+    kpis=[['Uptime',F.p(T.up),dk('a'),0,'Chargers able to charge'],['Downtime',F.h(T.dn),dk('b'),1,'Charger-hours lost'],['Outages',n0(T.ou),dk('c'),1,'Separate downtime events'],['Mean time to repair',fm(T.mttr),dk('d'),1,'From fault to charging again'],['Revenue lost',inr(T.lost),dk('e'),1,'Downtime at average earnings'],['Gap to 98% target',`${(98-T.up>0?98-T.up:0).toFixed(1)} pts`,dk('f'),1,'Distance to the uptime target']];
+    ins=[{c:'var(--bad)',t:`${w.name} has the lowest uptime at ${F.p(w.up)}`,x:'Start repairs and site checks here to move the overall number the fastest.'},{c:'var(--warn)',t:`${cz[0].l} causes the most downtime`,x:`About ${F.p(dv(cz[0].v,T.dn)*100)} of lost charger-hours. Fixing this one cause helps more than anything else.`},{c:'var(--accent)',t:`Each outage takes ${fm(T.mttr)} to fix`,x:`${inr(T.lost)} of revenue was lost. Faster dispatch cuts repair time directly.`}];
+    charts=[{t:'Uptime',s:'Trend over the range',h:rtrend('t5',T.up,.012,F.p,{})},{t:'Downtime by cause',s:'Charger-hours lost',h:hbars(cz.map(x=>({l:x.l,v:x.v,t:`${F.h(x.v)}, ${F.p(dv(x.v,T.dn)*100)}`})),F.h)}];
+    cols=[['name',''],['up','Uptime',F.p],['dn','Downtime',F.h],['ou','Outages',F.n],['mttr','Time to repair',F.m],['lost','Revenue lost',F.r]];
+    foot=['Uptime = 100% minus downtime charger-hours divided by total charger-hours in scope.','A charger counts as down when it cannot start a session: offline, faulted or unavailable. Planned maintenance can be excluded in client settings.']}
+  return{kpis,ins,charts,cols,rows,tot:T,foot}}};
+
+/* ----- report: outage (charger, station, network) ----- */
+const NETC=[['Connectivity provider',.5],['Power feeder',.22],['Cloud or ISP issue',.18],['Platform release',.1]],rph=x=>dv(x.ac*34*15+x.dc*150*18,x.ch)/24,pickC=(r,L)=>{let a=r()*L.reduce((x,y)=>x+y[1],0);for(const x of L){a-=x[1];if(a<=0)return x[0]}return L[0][0]};
+RPT.outage={tabs:['Charger','Station','Network'],gb:false,build(){
+  const D=Dn(),SLA=[240,120,30][TAB],now=Date.now(),lv=['Charger','Station','Network'][TAB],ev=[];
+  if(TAB<2)leaves(cur).forEach(x=>{const r=rng(x.id+'ev'+TAB+D),n=Math.floor(r()*r()*(TAB?.9:1.9)*Math.sqrt(D)*1.6);
+    for(let i=0;i<n;i++){const ts=now-Math.floor(r()*D*864e5),full=Math.round((TAB?30:20)+r()*r()*(TAB?700:900)),on=now-ts<full*6e4,dur=on?Math.max(5,Math.round((now-ts)/6e4)):full,ch_=chargers(x)[Math.floor(r()*(x.ac+x.dc))],af=TAB?x.ac+x.dc:1;
+      ev.push({when:ts,entity:TAB?x.name:`${ch_.id}, ${x.name}`,scope:lv,dur,cause:pickC(r,RE),status:on?'Open':'Resolved',ticket:'TKT-'+(40000+Math.floor(r()*9999)),lost:dur/60*af*rph(st(x))*(.8+r()*.4),aff:af,reg:x.p.p.name,id:x.id,sub:`${x.p.name}, ${x.p.p.name}`})}});
+  else{let a=cur;while(a.d>2)a=a.p;(cur.d===0?ROOT.ch.flatMap(z=>z.ch):cur.d===1?cur.ch:[a]).forEach(n=>{const r=rng(n.id+'net'+D),sx=st(n),c=Math.floor(r()*1.8*Math.sqrt(D)*.9);
+    for(let i=0;i<c;i++){const ts=now-Math.floor(r()*D*864e5),full=Math.round(5+r()*r()*240),on=now-ts<full*6e4,dur=on?Math.max(5,Math.round((now-ts)/6e4)):full,k=Math.max(2,Math.round(sx.sites*(.1+r()*.5))),af=Math.round(sx.ch*k/Math.max(sx.sites,1));
+      ev.push({when:ts,entity:`${n.name}, ${k} sites`,scope:lv,dur,cause:pickC(r,NETC),status:on?'Open':'Resolved',ticket:'TKT-'+(40000+Math.floor(r()*9999)),lost:dur/60*af*rph(sx)*.8,aff:af,reg:n.name,id:n.id,sub:`${af} chargers affected`})}})}
+  ev.sort((a,b)=>b.when-a.when);
+  const x0=fsx(st(cur)),n=ev.length,dh=ev.reduce((a,e)=>a+e.dur*e.aff,0)/60,res=ev.filter(e=>e.status==='Resolved'),mttr=dv(res.reduce((a,e)=>a+e.dur,0),res.length)||dv(ev.reduce((a,e)=>a+e.dur,0),n),lost=sm_(ev,'lost'),past=ev.filter(e=>e.dur>SLA).length,
+    avail=Math.max(0,100-dv(dh,x0.ch*24*D)*100),units=[x0.ch,x0.sites,1][TAB],open=ev.filter(e=>e.status==='Open').length,plat=dv(ev.filter(e=>e.cause==='Platform release').length,n)*100;
+  const G=(k)=>{const m={};ev.forEach(e=>{const v=k(e);m[v]=(m[v]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1])},rep=G(e=>e.entity).filter(x=>x[1]>=3);
+  const cz={};ev.forEach(e=>cz[e.cause]=(cz[e.cause]||0)+e.dur*e.aff/60);const cs=Object.entries(cz).sort((a,b)=>b[1]-a[1]),rg={};ev.forEach(e=>{(rg[e.reg]=rg[e.reg]||[]).push(e.dur)});
+  const slow=Object.entries(rg).map(([k,v])=>[k,v.reduce((a,b)=>a+b,0)/v.length]).sort((a,b)=>b[1]-a[1])[0],infra=cs.filter(c=>/Power|Network|feeder|Connectivity|ISP/.test(c[0])).reduce((a,c)=>a+c[1],0),bk=Array.from({length:NP()},()=>0);
+  ev.forEach(e=>{bk[Math.min(bk.length-1,Math.floor((e.when-(now-D*864e5))/(D*864e5)*bk.length))]++});
+  const ins=[rep.length?{c:'var(--bad)',t:`${rep.length} repeat offender${rep.length>1?'s':''}`,x:`${rep[0][0]} had ${rep[0][1]} outages in this range. Repeats point to a site or hardware problem, not bad luck.`}:{c:'var(--ok)',t:'No repeat offenders',x:'Nothing had 3 or more outages in this range.'},
+    cs[0]?{c:'var(--warn)',t:`${cs[0][0]} is the top cause`,x:`${F.p(dv(cs[0][1],dh)*100)} of lost charger-hours. Fixing this one cause helps more than anything else.`}:{c:'var(--ok)',t:'No outages in range',x:'Nothing to report for this scope and range.'},
+    slow?{c:'var(--accent)',t:`${slow[0]} is slowest to recover`,x:`Average ${fm(slow[1])} per outage against a ${fm(SLA)} target. ${F.p(dv(past,n)*100)} of all outages ran past it.`}:{c:'var(--ok)',t:'Within target',x:'All outages recovered within target.'},
+    {c:'var(--ok)',t:`${F.p(dv(infra,dh)*100)} came from power or connectivity`,x:'Not charger hardware. Report these separately so clients are not blamed for outside causes.'}];
+  return{kpis:[['Outages',n0(n),dk('a'),1,`${lv} level`],['Open now',n0(open),null,1,'Still being worked on'],['Charger-hours lost',F.h(dh),dk('b'),1,'Outage duration times chargers affected'],['Mean time to repair',fm(mttr),dk('c'),1,`Target ${fm(SLA)}`],TAB===2?['Caused by our platform',F.p(plat),dk('d'),1,'Releases and platform faults']:['Time between outages',n?fm(dv(units*24*D,n)*60).replace(/ \d+m$/,''):'None',dk('d'),0,`Per ${TAB?'site':'charger'} on average`],['Past SLA',F.p(dv(past,n)*100),dk('e'),1,`Outages longer than ${fm(SLA)}`],['Availability',F.p(avail),dk('f'),0,'Charger-hours up over total'],['Revenue lost',inr(lost),dk('g'),1,'Estimated from average earnings']],
+    ins,charts:[{t:'Outages over time',s:'Number of outages starting in each period',h:lineChart('o1',[{n:'Outages',d:bk,c:'var(--accent)'}],plabels(),v=>String(Math.round(v)))},{t:'Why they happen',s:'Charger-hours lost by cause',h:hbars(cs.slice(0,6).map(c=>({l:c[0],v:c[1],t:`${F.h(c[1])}, ${F.p(dv(c[1],dh)*100)}`})).length?cs.slice(0,6).map(c=>({l:c[0],v:c[1],t:`${F.h(c[1])}, ${F.p(dv(c[1],dh)*100)}`})):[{l:'No outages',v:0,t:'0 h'}],F.h)}],
+    cols:[['when','Started',F.dt,'l'],['entity','Where',F.t,'l'],['scope','Level',F.t,'l'],['dur','Duration',F.m],['cause','Cause',F.t,'l'],['status','Status',v=>pill(v,v==='Open'?'var(--bad)':'var(--ok)'),'l'],['ticket','Ticket',F.t,'l'],['lost','Revenue lost',F.r]],rows:ev,tot:null,
+    foot:['An outage starts when a charger, a whole station or many stations in an area stop being able to charge, and ends when they work again. Open outages show their running time.','Charger = one unit. Station = every charger at a site. Network = many sites in an area, such as a connectivity provider, a power feeder or our own platform.','Availability = 100% minus charger-hours lost over total charger-hours. Revenue lost uses average earnings per charger.']}}};
 
 paintIcons();render();
 </script>
